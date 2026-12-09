@@ -66,6 +66,8 @@ def main():
         # Nothing is connected yet: this was a preview. Keep the episode queued so it is
         # posted for real once YouTube/Instagram are set up.
         print("Preview only (no platform connected). Episode stays in the queue.")
+        (ROOT / "episodes/last_preview.json").write_text(
+            json.dumps({"episode": ep_path.name, **record}, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(record, ensure_ascii=False, indent=2))
         return 0
 
