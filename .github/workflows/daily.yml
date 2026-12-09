@@ -53,6 +53,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Share preview video
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f out/video.mp4 ]; then
+            mkdir -p /tmp/p && cp out/video.mp4 /tmp/p/latest.mp4 && cp out/result.json /tmp/p/ 2>/dev/null || true
+            cd /tmp/p && git init -q -b previews && git add -A
+            git -c user.name="auto-videos bot" -c user.email="actions@users.noreply.github.com" commit -qm "Latest preview"
+            git push -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" previews
+          fi
+
       - name: Record what was posted
         if: always()
         run: |
