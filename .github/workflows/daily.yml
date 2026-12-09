@@ -1,0 +1,63 @@
+name: Make and post video
+
+on:
+  push:
+    branches: [main]
+    paths: ["episodes/queue/**"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: make-and-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libraqm0
+          pip install -q -r requirements.txt
+
+      - name: Make and post
+        env:
+          POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GRAPH_API_VERSION: ${{ vars.GRAPH_API_VERSION }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+        run: python pipeline/run.py
+
+      - name: Save video for download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            out/video.mp4
+            out/cover.jpg
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Record what was posted
+        if: always()
+        run: |
+          git config user.name "auto-videos bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A episodes
+          git diff --cached --quiet || git commit -m "Posted $(ls -t episodes/done | head -1)"
+          git push || true

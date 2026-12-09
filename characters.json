@@ -1,0 +1,63 @@
+{
+  "series": "Sharma Parivar",
+  "style": "3D animated cartoon still, Pixar-like family comedy look, soft warm cinematic lighting, expressive faces, vibrant colors, Indian middle-class home details, vertical 9:16 composition, single character medium shot, background clearly visible, no text, no watermark, no logo",
+  "characters": {
+    "papa": {
+      "name": "पापा",
+      "look": "Indian man in his late 40s named Ramesh, slightly chubby, thick black moustache, receding hairline, rectangular glasses, light blue checked half-sleeve shirt and grey trousers",
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "-12Hz",
+      "rate": "-4%",
+      "color": "#2E86DE",
+      "seed": 1101
+    },
+    "mummy": {
+      "name": "मम्मी",
+      "look": "Indian woman in her mid 40s named Sunita, hair in a neat bun, red bindi, small gold earrings, orange cotton saree with green border",
+      "voice": "hi-IN-SwaraNeural",
+      "pitch": "+0Hz",
+      "rate": "+2%",
+      "color": "#E84393",
+      "seed": 2202
+    },
+    "bunty": {
+      "name": "बंटी",
+      "look": "Indian teenage boy aged 16 named Bunty, messy spiky black hair, skinny, yellow hoodie with headphones around his neck, cheeky expression",
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "+14Hz",
+      "rate": "+8%",
+      "color": "#F39C12",
+      "seed": 3303
+    },
+    "pinky": {
+      "name": "पिंकी",
+      "look": "Indian girl aged 9 named Pinky, two pigtails with pink ribbons, big round eyes, pink frock, very smart and mischievous look",
+      "voice": "hi-IN-SwaraNeural",
+      "pitch": "+22Hz",
+      "rate": "+6%",
+      "color": "#9B59B6",
+      "seed": 4404
+    },
+    "dadi": {
+      "name": "दादी",
+      "look": "Indian grandmother aged 75, white hair in a small bun, round gold-rimmed glasses, white saree with thin maroon border, holding a wooden walking stick, sharp witty eyes",
+      "voice": "hi-IN-SwaraNeural",
+      "pitch": "-14Hz",
+      "rate": "-12%",
+      "color": "#16A085",
+      "seed": 5505
+    }
+  },
+  "locations": {
+    "living_room": "cozy Indian living room with a beige sofa, TV on a wooden unit, framed family photos, ceiling fan",
+    "kitchen": "small busy Indian kitchen with steel utensils, pressure cooker on gas stove, spice jars on shelf",
+    "dining": "Indian dining table with steel plates, roti basket, dal bowls, family dinner setting",
+    "bunty_room": "messy teenage boy bedroom with posters, laptop on desk, clothes on bed, LED strip lights",
+    "balcony": "small Indian apartment balcony with potted tulsi plant, clothes drying line, evening city view",
+    "doorway": "main door of an Indian flat with shoe rack and a toran decoration above the door",
+    "school_gate": "Indian school gate with kids in uniform and parked autos in background",
+    "market": "busy Indian vegetable market street with colorful stalls and hanging bulbs",
+    "car": "inside a small Indian hatchback car, dashboard with a small Ganesh idol",
+    "terrace": "rooftop terrace of an Indian building with water tank and kites in the sky"
+  }
+}
