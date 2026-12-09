@@ -136,7 +136,7 @@ def fetch_image(prompt, seed, path, key):
                 return True
         except Exception as e:
             log("image retry", attempt + 1, str(e)[:120])
-        time.sleep(4 + attempt * 6)
+        time.sleep((4 if key else 12) + attempt * 8)
     return False
 
 
@@ -288,9 +288,12 @@ def main():
         hid, (p, seed) = item
         path = work / f"img_{hid}.jpg"
         ok = False if args.offline else fetch_image(p, seed, path, key)
+        if not key and not args.offline:
+            time.sleep(6)
         return hid, ok
 
-    with ThreadPoolExecutor(max_workers=3) as ex:
+    # Without a key Pollinations allows about 1 picture every 5 s, so go one at a time.
+    with ThreadPoolExecutor(max_workers=3 if key else 1) as ex:
         results = dict(ex.map(get, uniq.items()))
     failed = [h for h, ok in results.items() if not ok]
     log(f"images: {len(uniq) - len(failed)}/{len(uniq)} generated")
