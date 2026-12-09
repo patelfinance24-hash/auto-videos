@@ -114,9 +114,14 @@ def image_prompt(shot, cast, style):
     return f"{style}. {framing}. {people}. {action}. facial expression: {emo}. setting: {loc}."
 
 
+IMAGE_DEADLINE = time.time() + 60 * int(os.environ.get("IMAGE_MINUTES", "12"))
+
+
 def fetch_image(prompt, seed, path, key):
     if path.exists():
         return True
+    if time.time() > IMAGE_DEADLINE:  # never let pictures hold up the whole video
+        return False
     q = urllib.parse.urlencode({"model": os.environ.get("POLLINATIONS_MODEL", "flux"), "width": 768, "height": 1344,
                                 "seed": seed, "nologo": "true"})
     headers = {"User-Agent": "auto-videos/1.0"}
@@ -125,10 +130,12 @@ def fetch_image(prompt, seed, path, key):
         headers["Authorization"] = f"Bearer {key}"
     else:  # older keyless endpoint; may be slow or switched off
         url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt[:1800])}?{q}"
-    for attempt in range(4):
+    for attempt in range(3 if key else 2):
+        if time.time() > IMAGE_DEADLINE:
+            return False
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=75) as r:
                 data = r.read()
             if len(data) > 5000:
                 path.write_bytes(data)
