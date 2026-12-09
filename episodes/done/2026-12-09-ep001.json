@@ -1,0 +1,218 @@
+{
+  "episode": 1,
+  "title": "दादी की Reel पे 20 लाख Views!",
+  "youtube_title": "Dadi Ki Reel Viral, Bunty Ke Sirf 12 Views 😂 | Sharma Parivar Ep 1",
+  "caption": "दादी ने बिना पूछे Bunty की reel डाल दी... और वो viral हो गई 😂 Tag that friend jiske 12 views aate hain!",
+  "hashtags": [
+    "#shorts",
+    "#hindicomedy",
+    "#familycomedy",
+    "#sharmaparivar"
+  ],
+  "shots": [
+    {
+      "speaker": "bunty",
+      "text": "क्या?! दादी की reel पे बीस लाख views?!",
+      "emo": "shock",
+      "location": "living_room",
+      "action": "staring at his phone with jaw dropped, eyes wide",
+      "pause": 0.15
+    },
+    {
+      "speaker": "dadi",
+      "text": "हाँ बेटा... talent छुपता नहीं है।",
+      "emo": "smug",
+      "location": "living_room",
+      "action": "sitting on the sofa wearing cool black sunglasses, holding a phone",
+      "pause": 0.3
+    },
+    {
+      "speaker": "bunty",
+      "text": "पर दादी... मैं दो साल से reels बना रहा हूँ। मेरे बारह views हैं!",
+      "emo": "nervous",
+      "location": "living_room",
+      "action": "holding up his phone, sweating, frustrated",
+      "pause": 0.15
+    },
+    {
+      "speaker": "pinky",
+      "text": "उनमें से दस तो मम्मी के हैं।",
+      "emo": "sarcastic",
+      "location": "living_room",
+      "action": "eating chips from a packet on the carpet",
+      "pause": 0.15
+    },
+    {
+      "speaker": "bunty",
+      "text": "पिंकी!",
+      "emo": "angry",
+      "location": "living_room",
+      "action": "pointing angrily",
+      "pause": 0.3
+    },
+    {
+      "speaker": "mummy",
+      "text": "अरे वाह अम्मा जी! कौन सी reel थी?",
+      "emo": "happy",
+      "location": "kitchen",
+      "action": "holding a steel ladle, peeking out excitedly",
+      "pause": 0.2
+    },
+    {
+      "speaker": "dadi",
+      "text": "वही... जिसमें मैंने बताया कि आजकल के बच्चे दस बजे क्यों उठते हैं।",
+      "emo": "proud",
+      "location": "living_room",
+      "action": "raising one finger like a teacher",
+      "pause": 0.2
+    },
+    {
+      "speaker": "papa",
+      "text": "हा हा! और उसमें actor कौन था?",
+      "emo": "happy",
+      "location": "living_room",
+      "action": "laughing behind a newspaper on an armchair",
+      "pause": 0.25
+    },
+    {
+      "speaker": "dadi",
+      "text": "बंटी। सोता हुआ।",
+      "emo": "deadpan",
+      "location": "living_room",
+      "action": "calmly sipping tea from a cup",
+      "pause": 0.6
+    },
+    {
+      "speaker": "bunty",
+      "text": "दादी! आपने मेरा video बिना पूछे डाल दिया?",
+      "emo": "shout",
+      "location": "living_room",
+      "action": "hands on his head in horror",
+      "pause": 0.15
+    },
+    {
+      "speaker": "dadi",
+      "text": "पूछा था बेटा... तू सो रहा था।",
+      "emo": "calm",
+      "location": "living_room",
+      "action": "shrugging innocently",
+      "pause": 0.4
+    },
+    {
+      "speaker": "pinky",
+      "text": "भैया, तुम तो viral हो गए! बस... खर्राटों के लिए।",
+      "emo": "happy",
+      "location": "living_room",
+      "action": "giggling, covering her mouth",
+      "pause": 0.2
+    },
+    {
+      "speaker": "bunty",
+      "text": "पूरा school देख रहा होगा...",
+      "emo": "sad",
+      "location": "living_room",
+      "action": "slumped on the sofa, face in his hands",
+      "pause": 0.3
+    },
+    {
+      "speaker": "papa",
+      "text": "देख बेटा, अब सुबह जल्दी उठ जा। फ्री में famous होना बंद।",
+      "emo": "smug",
+      "location": "living_room",
+      "action": "folding the newspaper and wagging a finger",
+      "pause": 0.3
+    },
+    {
+      "speaker": "bunty",
+      "text": "रुको! दादी... collab करते हैं! आप और मैं, साथ में reel!",
+      "emo": "excited",
+      "location": "living_room",
+      "action": "jumping up with a big idea, finger raised",
+      "pause": 0.2
+    },
+    {
+      "speaker": "dadi",
+      "text": "हम्म... पहले एक हज़ार followers ले आ...",
+      "emo": "deadpan",
+      "location": "living_room",
+      "action": "slowly lowering her sunglasses to look at him",
+      "pause": 0.5
+    },
+    {
+      "speaker": "dadi",
+      "text": "फिर मेरे manager से बात करना।",
+      "emo": "smug",
+      "location": "living_room",
+      "action": "putting the sunglasses back on, very stylish",
+      "pause": 0.15
+    },
+    {
+      "speaker": "bunty",
+      "text": "Manager? कौन manager?",
+      "emo": "confused",
+      "location": "living_room",
+      "action": "scratching his head",
+      "pause": 0.4
+    },
+    {
+      "speaker": "pinky",
+      "text": "Hello. मैं हूँ। Fees पाँच सौ रुपये।",
+      "emo": "smug",
+      "location": "living_room",
+      "action": "wearing tiny sunglasses, holding a notebook like a manager, standing next to grandmother",
+      "with": [
+        "dadi"
+      ],
+      "pause": 0.2
+    },
+    {
+      "speaker": "bunty",
+      "text": "मम्मीईई!",
+      "emo": "shout",
+      "location": "living_room",
+      "action": "yelling towards the kitchen",
+      "pause": 0.2
+    },
+    {
+      "speaker": "mummy",
+      "text": "बेटा, अभी busy हूँ। मैं दादी की makeup artist हूँ।",
+      "emo": "calm",
+      "location": "kitchen",
+      "action": "holding a makeup brush and a ladle together",
+      "pause": 0.5
+    },
+    {
+      "speaker": "bunty",
+      "text": "इस घर में मेरा एक भी fan नहीं है...",
+      "emo": "sad",
+      "location": "living_room",
+      "action": "sitting alone on the floor, dramatic sad face",
+      "pause": 0.6
+    },
+    {
+      "speaker": "dadi",
+      "text": "है ना बेटा... छत वाला पंखा।",
+      "emo": "deadpan",
+      "location": "living_room",
+      "action": "pointing up at the ceiling fan while the whole family laughs",
+      "with": [
+        "papa",
+        "mummy",
+        "pinky",
+        "bunty"
+      ],
+      "pause": 0.4
+    }
+  ],
+  "_result": {
+    "made_at": "2026-12-09T12:14:25+00:00",
+    "video": {
+      "file": "/home/runner/work/auto-videos/auto-videos/out/video.mp4",
+      "duration": 119.27,
+      "images_failed": 18,
+      "images_total": 23
+    },
+    "youtube": "skipped (secrets not set)",
+    "instagram": "skipped (secrets not set)"
+  }
+}
