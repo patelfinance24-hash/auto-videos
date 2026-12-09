@@ -203,16 +203,5 @@
       ],
       "pause": 0.4
     }
-  ],
-  "_result": {
-    "made_at": "2026-12-09T12:14:25+00:00",
-    "video": {
-      "file": "/home/runner/work/auto-videos/auto-videos/out/video.mp4",
-      "duration": 119.27,
-      "images_failed": 18,
-      "images_total": 23
-    },
-    "youtube": "skipped (secrets not set)",
-    "instagram": "skipped (secrets not set)"
-  }
+  ]
 }

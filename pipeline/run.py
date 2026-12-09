@@ -62,6 +62,13 @@ def main():
     else:
         record["instagram"] = "skipped (secrets not set)"
 
+    if all(str(record.get(k, "")).startswith("skipped") for k in ("youtube", "instagram")):
+        # Nothing is connected yet: this was a preview. Keep the episode queued so it is
+        # posted for real once YouTube/Instagram are set up.
+        print("Preview only (no platform connected). Episode stays in the queue.")
+        print(json.dumps(record, ensure_ascii=False, indent=2))
+        return 0
+
     # Move to done (even on a posting error, so nothing gets posted twice)
     ep["_result"] = record
     done = ROOT / "episodes/done" / ep_path.name

@@ -83,7 +83,7 @@ async def _tts(text, voice, rate, pitch, volume, path):
 
 def tts(text, ch, emo, path):
     dr, dp, dv = EMO.get(emo or "neutral", EMO["neutral"])
-    rate = pct(ch.get("rate")) + dr
+    rate = pct(ch.get("rate")) + dr + int(os.environ.get("VOICE_SPEED", "12"))  # Edge Hindi voices are slow
     pitch = pct(ch.get("pitch")) + dp
     vol = dv
     args = (text, ch["voice"], f"{rate:+d}%", f"{pitch:+d}Hz", f"{vol:+d}%", path)
