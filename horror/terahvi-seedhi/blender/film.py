@@ -92,6 +92,8 @@ def frame(part,f):
         for o,x in G['fog']: o.location.x=x+.25*t
     PR['burst'].location=(0,0,-60)
     lights(st); fn(t,(t-a)/(b-a))
+    if 'port' in G:
+        for o,p,ph in G['dust']: o.hide_render=(o.location-cam.location).length<2.4
     for p in P.values():
         if not p.used and not p.hidden: p.hide(True)
     for n in('note1','note2','doll'):

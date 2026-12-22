@@ -26,7 +26,7 @@ def ir(d,lp):
     n=int(d*SR);x=rng.standard_normal(n)*np.exp(-np.arange(n)/n*6.5); return sosfilt(butter(2,lp,fs=SR,output='sos'),x)/25
 def verb(x,d=1.2,w=.25,lp=4000): 
     y=fftconvolve(x,ir(d,lp)); z=np.zeros(len(y));z[:len(x)]=x; return z+w*y
-L=[("1N1","YDKpOX93jhoDzNHZ6UA2"),("1M1","wvj1eBXuTtsB8USBaGY1"),("1A1","3cnOIIBUVcHFEL2NlPEi"),("1A2","sC5s6aIR89mHTLBxhgae"),("1A3","Vt9z8hTz5UavieOFXwfU"),("1M2","0yOn1qLKKQtwdQeJigwg"),("1S1","UA0eeTMNahUy7Qve0kn7"),
+L=[("1N1","YDKpOX93jhoDzNHZ6UA2"),("1M1","wvj1eBXuTtsB8USBaGY1"),("1A1","3cnOIIBUVcHFEL2NlPEi"),("1A2","sC5s6aIR89mHTLBxhgae"),("1A3","Vt9z8hTz5UavieOFXwfU"),("1M2","WLiFNH2bu3Ta46ar5a7P"),("1S1","UA0eeTMNahUy7Qve0kn7"),
 ("2N1","JhiyuRY2prNpB3yhedH2"),("2F1","7OgDULAXqdjJ05Zd9Pkb"),("2A1","yeNmbWAkzAao0qN7qtlw"),("2M1","Fdw6UI0gUSJZoKIjuO2R"),("2F2","4qLhNiKmns9tNjTHRTtk"),("2Q1","EEhvD3IPKjk8MJGCOF3L"),
 ("3Q1","3tkT1jesWwMbJbqWLuVX"),("3M1","QiMQkpDPyADS8BoeT7MW"),("3A1","hxXvmjmXyqA2usQQQXta"),("3Q2","UkghAQWXhGobuLzWz3Ld"),("3N1","0WCaEhB6M8MUCAIIcMzn"),
 ("4N1","3LbMVndcUa7QazQRHTZB"),("4F1","um3PRnZJrzVNIuntzLtS"),("4M1","ef7FYK2pcnQH2zZyroLz"),("4Q1","55nWtOGxIhXFdMDUmnHd"),("4F2","VIDpa02juFGXgeM4Q2qI"),("4S1","KnSd25py3eA6E6jUpFYu"),("4M2","4x5qZKNG1bDyJVttoSP3"),("4A1","2XFOUQaxuSJLSLAGurnC"),
