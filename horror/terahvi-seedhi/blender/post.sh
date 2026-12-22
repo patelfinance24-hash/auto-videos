@@ -1,0 +1,3 @@
+# post.sh part [ext frames dir] -> out/
+cd $(dirname $0); p=$1; mkdir -p out
+nice ffmpeg -v error -y -framerate 12 -i ${2:-fr}/p${p}_%04d.png -i mix$p.wav -filter_complex "[0:v]scale=1080:1920:flags=lanczos,setsar=1,format=gbrp,eq=gamma=1.10:saturation=1.08:contrast=1.03,unsharp=5:5:0.55,split[a][b];[b]scale=270:480,curves=all='0/0 0.55/0 1/0.85',gblur=sigma=9,scale=1080:1920:flags=bilinear[g];[a][g]blend=all_mode=screen:all_opacity=0.7,vignette=PI/5,fps=24,noise=alls=5:allf=t,format=yuv420p,ass=cap$p.ass:fontsdir=.,fade=t=out:st=29.72:d=0.26[v]" -map "[v]" -map 1:a -t 30 -c:v libx264 -preset medium -crf 18 -profile:v high -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -movflags +faststart out/terahvi-seedhi-part$p.mp4
