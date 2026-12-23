@@ -89,7 +89,7 @@ def pose(h,bone,rx=0,ry=0,rz=0):
     """rotate about world-ish axes, given in rest space"""
     pb=h.rig.pose.bones[bone]; pb.rotation_mode='QUATERNION'; R=(Matrix.Rotation(rad(rz),3,'Z')@Matrix.Rotation(rad(ry),3,'Y')@Matrix.Rotation(rad(rx),3,'X')); B=pb.bone.matrix_local.to_3x3(); pb.rotation_quaternion=(B.inverted()@R@B).to_quaternion()
 def arms_down(h,a=38,fwd=4):
-    for s,x in(('L',1),('R',-1)): pose(h,'upperarm01.'+s,ry=a*x,rx=-fwd); pose(h,'lowerarm01.'+s,rx=-12)
+    for s,x in(('L',1),('R',-1)): pose(h,'clavicle.'+s,ry=a*.10*x); pose(h,'shoulder01.'+s,ry=a*.38*x); pose(h,'upperarm01.'+s,ry=a*.45*x,rx=-fwd); pose(h,'upperarm02.'+s,ry=a*.12*x); pose(h,'lowerarm01.'+s,rx=-12)
     bpy.context.view_layer.update()
 def keys(h,**k):
     for a,v in k.items():
@@ -252,3 +252,83 @@ def scalp_tint(h,col,amt=.85):
             if g.group==i: w[v.index]=g.weight
     a.data.foreach_set('value',w); m=b.data.materials[0]; n,l=m.node_tree.nodes,m.node_tree.links; p=[x for x in n if x.type=='BSDF_PRINCIPLED'][0]; src=p.inputs['Base Color'].links[0].from_socket
     t=n.new('ShaderNodeAttribute'); t.attribute_name='scalpm'; k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.inputs[1].default_value=amt; l.new(t.outputs['Fac'],k.inputs[0]); q=n.new('ShaderNodeMix'); q.data_type='RGBA'; l.new(k.outputs[0],q.inputs[0]); l.new(src,q.inputs[6]); q.inputs[7].default_value=(*col,1); l.new(q.outputs[2],p.inputs['Base Color'])
+
+GOLD=(.80,.50,.14)
+def zari(m,axis='X',lo=.07,hi=.93,col=GOLD,scale=60):
+    """woven gold border + small motifs, on the fabric's own coordinates"""
+    n,l=m.node_tree.nodes,m.node_tree.links; p=[x for x in n if x.type=='BSDF_PRINCIPLED'][0]; src=p.inputs['Base Color'].links[0].from_socket
+    a=n.new('ShaderNodeAttribute'); a.attribute_name='rest'; sp=n.new('ShaderNodeSeparateXYZ'); l.new(a.outputs['Vector'],sp.inputs[0]); x=sp.outputs[axis]
+    def M(op,q,v=None):
+        k=n.new('ShaderNodeMath'); k.operation=op; l.new(q,k.inputs[0]); 
+        if v is not None: (l.new(v,k.inputs[1]) if hasattr(v,'links') else setattr(k.inputs[1],'default_value',v))
+        return k.outputs[0]
+    mask=M('MAXIMUM',M('LESS_THAN',x,lo),M('GREATER_THAN',x,hi))
+    vo=n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=scale; l.new(a.outputs['Vector'],vo.inputs['Vector']); mot=M('LESS_THAN',vo.outputs['Distance'],.16); mask=M('MAXIMUM',mask,M('MULTIPLY',mot,.8))
+    q=n.new('ShaderNodeMix'); q.data_type='RGBA'; l.new(mask,q.inputs[0]); l.new(src,q.inputs[6]); q.inputs[7].default_value=(*col,1); l.new(q.outputs[2],p.inputs['Base Color']); l.new(M('MULTIPLY',mask,.85),p.inputs['Metallic'])
+    return m
+def saree(h,col,blouse,skin_waist=(-.36,-.462),gold=GOLD,torn=0,sleeve=.27):
+    """blouse, pleated lower drape and a pallu over the left shoulder"""
+    nz=h.nz; hi,lo=skin_waist
+    def neck(c): return -.125-max(0,.085-abs(c.x))*(.75 if c.y<0 else .9)
+    bl=garment(h,'blouse',zari(cloth_mat('bl',blouse,rough=.55,sheen=.2),'Z',-9,99,gold,90),lambda c:hi<c.z<neck(c) and abs(c.x)<sleeve-torn*.05*(1+noise.noise(c*30)),off=.0045,thick=.0018,wr=.002)
+    def fl(c):
+        f=max(0,1-abs(c.x)/.10)*(c.y<0)*min(1,max(0,(nz+lo-c.z)/.06)); return c+V((0,-1,0))*(.010*f*(1+sin(c.x*260)))+V((c.x,c.y+.03,0))*.05*max(0,(nz+lo-c.z))
+    sk=garment(h,'lower',zari(cloth_mat('lw',col,rough=.5,sheen=.3),'Z',.13,9,gold,45),lambda c:c.z<lo+.004*sin(c.x*30) and (not torn or c.z>-1.25+.12*noise.noise(c*9)),src=('helper-skirt',),off=.012,flare=fl,wr=.005)
+    bv=bvh([h.b,bl,sk]); ax=V((0,-.02,0))
+    bv2=bvh([h.b,bl])
+    def on(th,z,off,bv=bv):  # outer surface point at an angle round the torso
+        d=V((sin(th),-cos(th),0)); o_=V((0,-.03,z)); r=bv2.ray_cast(o_,d); q=r[0] if r[0] else o_+d*.12; return q+d*(off+(.006 if z>nz+hi else 0)+(.018*min(1,max(0,(nz+lo+.01-z)/.02)) if off>.01 else 0))
+    sh=bv.ray_cast(V((.105,-.02,nz-.012)),V((0,0,-1)))[0]
+    def path(u,v):
+        w=(u-.5); pl=.006*sin(u*2*pi*6)
+        A=on(rad(-55)+w*.6,nz+lo-.05,.002+pl*.2,bv2)     # tucked at the right hip
+        if v<.5:
+            t=v/.5; e=t*t*(3-2*t); th=rad(-50+80*t)+w*.10; z=nz+lo+.03+t*(sh.z-nz-lo-.10)+w*(.29-.16*t)*min(1,.35+t*1.6); q=on(max(-1.4,min(.95,th)),min(z,sh.z-.045),.014+pl)
+            return A.lerp(q,min(1,t*4))
+        if v<.6:
+            t=(v-.5)/.1; a=pi*t; x=.128+w*.10; g=bv.ray_cast(V((x,-.02,nz-.012)),V((0,0,-1)))[0] or sh; return V((x,-.02-.085*cos(a),min(g.z,nz-.052)+.014+pl-.055*abs(cos(a))**2))
+        t=(v-.6)/.4; q=on(rad(180-38)-w*.75,sh.z-.05-t*.62,.016+pl); return q
+    m=cloth_mat('pal_'+h.name,col,rough=.5,sheen=.3); zari(m,'X',.075,.925,gold,45)
+    pl=drape(h,'pallu',m,path,34,110,[h.b],frames=14,mass=.15,bend=.25,thick=.0012,push=[h.b,bl],clear=.004,pin=lambda u,v:v<.63)
+    if torn:
+        import bmesh
+        bm=bmesh.new(); bm.from_mesh(pl.data); k=[f for f in bm.faces if noise.noise(f.calc_center_median()*22)>.42 and f.calc_center_median().z<nz-.2]; bmesh.ops.delete(bm,geom=k,context='FACES'); bm.to_mesh(pl.data); bm.free()
+    return bl,sk,pl
+def jewel_mat(name,col=GOLD,metal=1,rough=.22):
+    m,_,_,q=principled(name,Metallic=metal,Roughness=rough); q.inputs['Base Color'].default_value=(*col,1); return m
+def attach(h,o,bone='head'):
+    M=o.matrix_world.copy(); o.parent=h.rig; o.parent_type='BONE'; o.parent_bone=bone; bpy.context.view_layer.update(); o.matrix_world=M; h.parts[o.name+str(len(h.parts))]=o; return o
+def ball(p,r,m,sz=1):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=p,segments=12,ring_count=8); o=bpy.context.object; o.scale.z=sz; o.data.materials.append(m); bpy.ops.object.shade_smooth(); bpy.context.view_layer.update(); return o
+def jhumka(h,m):
+    for sx in(1,-1):
+        q=[a for a in grp(h,'ears') if a.x*sx>0]; lo=min(q,key=lambda a:a.z)+V((sx*.003,-.002,-.002)); attach(h,ball(lo,.0055,m))
+        bpy.ops.mesh.primitive_cone_add(radius1=.010,radius2=.003,depth=.013,location=lo+V((0,0,-.014)),vertices=24); o=bpy.context.object; o.data.materials.append(m); bpy.ops.object.shade_smooth(); bpy.context.view_layer.update(); attach(h,o)
+        for i in range(9): a=i/9*2*pi; attach(h,ball(lo+V((.0088*cos(a),.0088*sin(a),-.0225)),.0018,m))
+def necklace(h,m,drop=.14,r=.0022,n=0,colliders=None,pend=None,back=-.03):
+    """a bead string pulled tight over neck and chest, evenly spaced"""
+    bv=bvh(colliders or [h.b]); nz=h.nz; K=160; P=[]
+    for i in range(K):
+        a=i/K*2*pi; f=(1+cos(a))/2; P.append(V((sin(a)*(.075+.012*sin(a)**2),-.02-.115*(2*f-1),nz+back-(drop+back)*f**1.25)))
+    for _ in range(40):
+        for i in range(K):
+            q=P[i]*.4+(P[i-1]+P[(i+1)%K])*.3 if _ and 6<i<K-6 else P[i]; a_,nm,_i,_d=bv.find_nearest(q); P[i]=a_+nm*(r+.001) if a_ else q
+    L=[0]
+    for i in range(K): L.append(L[-1]+(P[(i+1)%K]-P[i]).length)
+    c=int(L[-1]/(r*2.25))
+    for k in range(c):
+        d=L[-1]*k/c; i=int(np.searchsorted(L,d,side='right'))-1; t=(d-L[i])/max(1e-9,L[i+1]-L[i]); q=P[i%K].lerp(P[(i+1)%K],t)
+        if q.y<.03: attach(h,ball(q,r,m[k%len(m)]),'spine01')
+    if pend: a_,nm,_i,_d=bv.find_nearest(P[0]+V((0,0,-.008))); attach(h,ball(a_+nm*.004,.0085,pend),'spine01')
+def bangles(h,m):
+    for s in 'LR':
+        pb=h.rig.pose.bones['lowerarm02.'+s]; T_=h.rig.matrix_world@pb.tail; A=h.rig.matrix_world@pb.head; ax=(T_-A).normalized()
+        for i in range(7):
+            bpy.ops.mesh.primitive_torus_add(major_radius=.0315,minor_radius=.0017,location=T_-ax*(.012+.0055*i),major_segments=36,minor_segments=6); o=bpy.context.object; o.rotation_euler=ax.to_track_quat('Z','Y').to_euler(); o.data.materials.append(m[i%len(m)]); bpy.context.view_layer.update(); attach(h,o,'lowerarm02.'+s)
+def kajal(h,skin,kw,extra=()):
+    e=eyes_c(h); b=h.b; b.data.materials[0]=skin_mat(h.name+'_skinK',skin,**kw,spots=[((sx*(e.x+dx),e.y-.008,e.z+dz),.0125,(.22,.17,.16)) for sx in(1,-1) for dx,dz in((-.009,0),(0,.001),(.009,.001))]+list(extra))
+
+def skirt(h,mat,lo=-.40,name='lower',zhem=None):
+    nz=h.nz
+    def fl(c): return c+V((c.x,c.y+.03,0))*.07*max(0,nz+lo-c.z)+V((0,-.006*sin(c.x*170)*(c.y<0),0))
+    return garment(h,name,mat,lambda c:c.z<lo,src=('helper-skirt',),off=.012,flare=fl,wr=.006)
