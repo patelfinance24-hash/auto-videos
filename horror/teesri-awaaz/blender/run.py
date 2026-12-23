@@ -22,4 +22,5 @@ for t,f in L:
     if os.path.exists(f) and ts=='all': continue
     t1=time.time(); [c.reset() for c in CH]; anim(t); [c.ap(t) for c in CH]
     if post: post(t)
+    reface()
     SC.render.filepath=f; bpy.ops.render.render(write_still=True); print(S_,t,round(time.time()-t1,1),flush=True)

@@ -109,5 +109,6 @@ for t,f in L:
     if os.path.exists(f) and ts=='all': continue
     t1=time.time(); [c.reset() for c in cs]; ambers(t); anim(t); [c.ap(t) for c in cs]
     if 'post' in globals(): post(t)
+    reface()
     t2=time.time()
     SC.render.filepath=f; bpy.ops.render.render(write_still=True); print(shot,t,round(t2-t1,1),round(time.time()-t2,1),flush=True)

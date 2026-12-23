@@ -70,6 +70,9 @@ def cam(p,to,lens=50,fs=2.8,focus=None,shake=0,t=0,roll=0):
     p=V(p)+V((nz(t,1,.5),nz(t,2,.5),nz(t,3,.5)))*shake; to=V(to)+V((nz(t,4,.45),0,nz(t,5,.45)))*shake*1.5; CAM.location=p; CAM.rotation_euler=((to-p).to_track_quat('-Z','Y')@Euler((0,0,rad(roll))).to_quaternion()).to_euler(); d=CAM.data; d.lens=lens; d.sensor_fit='VERTICAL'; d.sensor_height=36; d.dof.use_dof=False; d.dof.aperture_fstop=fs*FS; d.dof.focus_distance=focus or (to-p).length
     for o in SC.objects:
         if o.get('face'): o.rotation_euler=(p-o.location).to_track_quat('Z','Y').to_euler()
+def reface():
+    for o in SC.objects: # glows moved after the camera was set must still face it
+        if o.get('face'): o.rotation_euler=(CAM.location-o.location).to_track_quat('Z','Y').to_euler()
 # ---------- assets
 def gltf(k):
     old=set(SC.objects); bpy.ops.import_scene.gltf(filepath=f'{PH}{k}/{k}.gltf'); n=[o for o in SC.objects if o not in old]; bpy.context.view_layer.update()
