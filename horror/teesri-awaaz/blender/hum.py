@@ -58,6 +58,11 @@ def cloth_mat(name,col,rough=.85,scale=900,bump=.25,sheen=.3,border=None,noisec=
         q=n.new('ShaderNodeTexWave'); q.bands_direction=ax; q.inputs['Scale'].default_value=scale/3; q.inputs['Distortion'].default_value=1; l.new(c,q.inputs['Vector']); w.append(q)
     a=n.new('ShaderNodeMath'); a.operation='MAXIMUM'; l.new(w[0].outputs[1],a.inputs[0]); l.new(w[1].outputs[1],a.inputs[1]); b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.0006; l.new(a.outputs[0],b.inputs['Height'])
     n2=n.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=9; n2.inputs['Detail'].default_value=3; n2.inputs['Distortion'].default_value=1.2; l.new(c,n2.inputs['Vector']); b0=n.new('ShaderNodeBump'); b0.inputs['Strength'].default_value=.5; b0.inputs['Distance'].default_value=.012; l.new(n2.outputs[0],b0.inputs['Height']); l.new(b0.outputs[0],b.inputs['Normal']); l.new(b.outputs[0],p.inputs['Normal'])
+    at=n.new('ShaderNodeAttribute'); at.attribute_name='hem'; e=at.outputs['Fac']
+    def mr(a_,b_,c_,d_,src):
+        q=n.new('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; [setattr(q.inputs[i+1],'default_value',v) for i,v in enumerate((a_,b_,c_,d_))]; l.new(src,q.inputs[0]); return q.outputs[0]
+    f=mr(.0115,.0135,1,0,e); z=n.new('ShaderNodeMath'); z.operation='MULTIPLY'; l.new(f,z.inputs[0]); g0=n.new('ShaderNodeMath'); g0.operation='GREATER_THAN'; g0.inputs[1].default_value=.0005; l.new(e,g0.inputs[0]); l.new(g0.outputs[0],z.inputs[1])
+    bh=n.new('ShaderNodeBump'); bh.inputs['Strength'].default_value=.8; bh.inputs['Distance'].default_value=.0016; l.new(z.outputs[0],bh.inputs['Height']); l.new(b.outputs[0],bh.inputs['Normal']); l.new(bh.outputs[0],p.inputs['Normal'])
     m['col']=list(col); return m
 def ev(o):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world
@@ -102,6 +107,26 @@ def morph(b):
     for k in kb.key_blocks[1:]:
         if k.value: t=np.zeros(n*3); k.data.foreach_get('co',t); out+=k.value*(t-base)
     return out.reshape(-1,3)
+def hem_attr(o):
+    me=o.data; c={}
+    for p in me.polygons:
+        for k in p.edge_keys: c[k]=c.get(k,0)+1
+    B=[(me.vertices[a].co+me.vertices[b].co)/2 for (a,b),n in c.items() if n==1]+[me.vertices[a].co for (a,b),n in c.items() if n==1]
+    kd=__import__('mathutils').kdtree.KDTree(max(1,len(B))); [kd.insert(p,i) for i,p in enumerate(B)]; kd.balance()
+    a=me.attributes.new('hem','FLOAT','POINT'); a.data.foreach_set('value',[(kd.find(v.co)[2] if B else 1)+1e-3 for v in me.vertices])
+def clothes(h,name,k,tint=(1,1,1),rough=.8,weave=2600,bump=.35,val=1,sat=1,nor=1):
+    """library clothing fitted to the body, with its photo textures plus a fine weave"""
+    import glob
+    d=D+f'clothes/{k}/'; o=H.add_mhclo_asset(d+k+'.mhclo',h.b,asset_type='Clothes',subdiv_levels=1); m,n,l,p=principled(name,Roughness=rough,Sheen_Weight=.15); t=tex(n,glob.glob(d+'*diffuse.png')[0]); hs=n.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value=val; hs.inputs['Saturation'].default_value=sat; l.new(t.outputs[0],hs.inputs['Color']); mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; mx.inputs[7].default_value=(*tint,1); l.new(hs.outputs[0],mx.inputs[6]); l.new(mx.outputs[2],p.inputs['Base Color'])
+    last=None; g=glob.glob(d+'*normal.png')
+    if g: q=tex(n,g[0],'Non-Color'); nm=n.new('ShaderNodeNormalMap'); nm.inputs[0].default_value=nor; l.new(q.outputs[0],nm.inputs[1]); last=nm.outputs[0]
+    b0=n.new('ShaderNodeBump'); b0.inputs['Strength'].default_value=.6; b0.inputs['Distance'].default_value=.0012; l.new(t.outputs[0],b0.inputs['Height']); (l.new(last,b0.inputs['Normal']) if last else 0)
+    uvn=n.new('ShaderNodeUVMap'); wv=[]
+    for ax in 'XY':
+        w=n.new('ShaderNodeTexWave'); w.bands_direction=ax; w.inputs['Scale'].default_value=weave/20; w.inputs['Distortion'].default_value=1.2; l.new(uvn.outputs[0],w.inputs['Vector']); wv.append(w)
+    a=n.new('ShaderNodeMath'); a.operation='MAXIMUM'; l.new(wv[0].outputs[1],a.inputs[0]); l.new(wv[1].outputs[1],a.inputs[1]); b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.0004; l.new(a.outputs[0],b.inputs['Height']); l.new(b0.outputs[0],b.inputs['Normal']); l.new(b.outputs[0],p.inputs['Normal'])
+    o.data.materials.clear(); o.data.materials.append(m); [setattr(f,'material_index',0) for f in o.data.polygons]; h.parts[name]=o
+    s_=[x for x in o.modifiers if x.type=='SUBSURF']; [setattr(x,'levels',0) or setattr(x,'render_levels',1) for x in s_]; return o
 def garment(h,name,mat,keep,src=('helper-tights',),off=.006,thick=.0025,sub=2,flare=None,wr=.004):
     """clothing cut from the fitted helper shell of the body; keeps the body's skin weights"""
     b=h.b; gi={b.vertex_groups[g].index for g in src}; P=morph(b); ok=np.zeros(len(P),bool); nz=h.nz
@@ -119,11 +144,11 @@ def garment(h,name,mat,keep,src=('helper-tights',),off=.006,thick=.0025,sub=2,fl
         c=v.co.copy(); q=noise.noise(c*13)*.6+noise.noise(c*V((34,34,11)))*.5; v.co=c+nr[v.index]*(off+wr*q)
         if flare: v.co=flare(v.co)
     bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(keep(V((v.co.x,v.co.y,v.co.z-nz))) for v in f.verts)],context='FACES')
-    for _ in range(3):
+    for _ in range(14):
         bd=[v for v in bm.verts if v.is_boundary]; new=[]
         for v in bd: nb=[e.other_vert(v).co for e in v.link_edges if e.is_boundary]; new.append(v.co*.4+sum(nb,V((0,0,0)))/max(1,len(nb))*.6)
         for v,c in zip(bd,new): v.co=c
-    bm.to_mesh(me); bm.free(); rest_attr(o)
+    bm.to_mesh(me); bm.free(); rest_attr(o); hem_attr(o)
     a=o.modifiers.new('arm','ARMATURE'); a.object=h.rig; s=o.modifiers.new('s','SUBSURF'); s.levels=0; s.render_levels=1; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=thick; t.offset=1
     me.materials.append(mat); [setattr(p,'use_smooth',True) for p in me.polygons]; o.parent=h.rig; h.parts[name]=o; return o
 def head_info(h):
@@ -222,7 +247,7 @@ def beard(h,mat,n=7000,L=.007,name='beard'):
         a=0
         if dz<.004+max(0,ax-w)*.75 and dz>-.062+ax*.25: a=min(1,(.010+max(0,ax-w)*.75-dz)/.018)*min(1,(dz+.066-ax*.25)/.02)
         if .002<dz<.021-ax*.25 and ax<w*1.15: a=1
-        if p.y>c.y+.115: a=0
+        if p.y>c.y+.098: a=0
         return max(0,a*(.75+.5*noise.noise(p*60)))
     fs=[p for p in f if all(i in bd for i in p) and all(v[i].z>c.z-.07 and v[i].z<c.z+.09 for i in p)]; rng=random.Random(5); rt=roots(v,fs,n,rng,acc); bv=BVHTree.FromPolygons(v,fs); out=[]
     for p in rt:
@@ -272,7 +297,7 @@ def saree(h,col,blouse,skin_waist=(-.36,-.462),gold=GOLD,torn=0,sleeve=.27):
     def neck(c): return -.125-max(0,.085-abs(c.x))*(.75 if c.y<0 else .9)
     bl=garment(h,'blouse',zari(cloth_mat('bl',blouse,rough=.55,sheen=.2),'Z',-9,99,gold,90),lambda c:hi<c.z<neck(c) and abs(c.x)<sleeve-torn*.05*(1+noise.noise(c*30)),off=.0045,thick=.0018,wr=.002)
     def fl(c):
-        f=max(0,1-abs(c.x)/.10)*(c.y<0)*min(1,max(0,(nz+lo-c.z)/.06)); return c+V((0,-1,0))*(.010*f*(1+sin(c.x*260)))+V((c.x,c.y+.03,0))*.05*max(0,(nz+lo-c.z))
+        f=max(0,1-abs(c.x)/.10)*(c.y<0)*min(1,max(0,(nz+lo-c.z)/.06)); return c+V((0,-1,0))*(.010*f*(1+sin(c.x*260)))+V((c.x,c.y+.03,0))*.05*max(0,(nz+lo-c.z))-V((c.x,c.y+.02,0)).normalized()*.0085*max(0,1-max(0,nz+lo-c.z)/.05)
     sk=garment(h,'lower',zari(cloth_mat('lw',col,rough=.5,sheen=.3),'Z',.13,9,gold,45),lambda c:c.z<lo+.004*sin(c.x*30) and (not torn or c.z>-1.25+.12*noise.noise(c*9)),src=('helper-skirt',),off=.012,flare=fl,wr=.005)
     bv=bvh([h.b,bl,sk]); ax=V((0,-.02,0))
     bv2=bvh([h.b,bl])

@@ -4,6 +4,7 @@ from mathutils import Vector as V,Matrix,Euler,noise
 B='/tmp/claude-0/s/612931396647/scratchpad/'; PH=B+'ph/a/'; F=B+'film2/'
 bpy.ops.wm.read_factory_settings(use_empty=True); SC=bpy.context.scene
 FOG=dict(col=(.010,.017,.026),D=16.)
+FS=2.6 # deeper focus: whole face sharp
 def link(o): SC.collection.objects.link(o); return o
 def ss(a,b,x): x=max(0,min(1,(x-a)/(b-a))); return x*x*(3-2*x)
 def nz(t,s,f=1): return noise.noise(V((t*f,s*7.31,s*1.7)))
@@ -49,7 +50,7 @@ def glow(name,col,s,cone=False):
     if cone:
         lw=n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.5; f=n.new('ShaderNodeMath'); f.operation='SUBTRACT'; f.inputs[0].default_value=1; l.new(lw.outputs['Facing'],f.inputs[1]); p=n.new('ShaderNodeMath'); p.operation='POWER'; p.inputs[1].default_value=3; l.new(f.outputs[0],p.inputs[0]); sp=n.new('ShaderNodeSeparateXYZ'); l.new(c.outputs['Object'],sp.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=0; mr.inputs[2].default_value=-1; mr.inputs[3].default_value=1; mr.inputs[4].default_value=0; l.new(sp.outputs[2],mr.inputs[0]); q=n.new('ShaderNodeMath'); q.operation='POWER'; q.inputs[1].default_value=2.2; l.new(mr.outputs[0],q.inputs[0]); k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; l.new(p.outputs[0],k.inputs[0]); l.new(q.outputs[0],k.inputs[1]); v=k.outputs[0]
     else:
-        ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; l.new(c.outputs['Object'],ln.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=0; mr.inputs[2].default_value=1; mr.inputs[3].default_value=1; mr.inputs[4].default_value=0; l.new(ln.outputs['Value'],mr.inputs[0]); q=n.new('ShaderNodeMath'); q.operation='POWER'; q.inputs[1].default_value=3; l.new(mr.outputs[0],q.inputs[0]); v=q.outputs[0]
+        ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; l.new(c.outputs['Object'],ln.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=0; mr.inputs[2].default_value=1; mr.inputs[3].default_value=1; mr.inputs[4].default_value=0; l.new(ln.outputs['Value'],mr.inputs[0]); q=n.new('ShaderNodeMath'); q.operation='POWER'; q.inputs[1].default_value=6; l.new(mr.outputs[0],q.inputs[0]); v=q.outputs[0]
     mu.inputs[1].default_value=s; l.new(v,mu.inputs[0]); m2=n.new('ShaderNodeMath'); m2.operation='MULTIPLY'; l.new(mu.outputs[0],m2.inputs[0]); l.new(lp.outputs['Is Camera Ray'],m2.inputs[1]); l.new(m2.outputs[0],e.inputs[1]); l.new(t.outputs[0],a.inputs[0]); l.new(e.outputs[0],a.inputs[1]); l.new(a.outputs[0],o.inputs[0]); m['nofog']=1; return m
 def mesh(name,v,f,m=None,smooth=False):
     me=bpy.data.meshes.new(name); me.from_pydata(v,[],f); me.update(); o=link(bpy.data.objects.new(name,me)); me.materials.append(m) if m else 0
@@ -66,7 +67,7 @@ def spot(p,to,e,ang,col,blend=.6,size=.05):
     d=bpy.data.lights.new('S','SPOT'); d.energy=e; d.spot_size=rad(ang); d.spot_blend=blend; d.color=col; d.shadow_soft_size=size; o=link(bpy.data.objects.new('S',d)); o.location=p; o.rotation_euler=(V(to)-V(p)).to_track_quat('-Z','Y').to_euler(); return o
 CAM=link(bpy.data.objects.new('cam',bpy.data.cameras.new('cam'))); SC.camera=CAM; CAM.data.clip_end=300
 def cam(p,to,lens=50,fs=2.8,focus=None,shake=0,t=0,roll=0):
-    p=V(p)+V((nz(t,1,.5),nz(t,2,.5),nz(t,3,.5)))*shake; to=V(to)+V((nz(t,4,.45),0,nz(t,5,.45)))*shake*1.5; CAM.location=p; CAM.rotation_euler=((to-p).to_track_quat('-Z','Y')@Euler((0,0,rad(roll))).to_quaternion()).to_euler(); d=CAM.data; d.lens=lens; d.sensor_fit='VERTICAL'; d.sensor_height=36; d.dof.use_dof=fs<20; d.dof.aperture_fstop=fs; d.dof.focus_distance=focus or (to-p).length
+    p=V(p)+V((nz(t,1,.5),nz(t,2,.5),nz(t,3,.5)))*shake; to=V(to)+V((nz(t,4,.45),0,nz(t,5,.45)))*shake*1.5; CAM.location=p; CAM.rotation_euler=((to-p).to_track_quat('-Z','Y')@Euler((0,0,rad(roll))).to_quaternion()).to_euler(); d=CAM.data; d.lens=lens; d.sensor_fit='VERTICAL'; d.sensor_height=36; d.dof.use_dof=False; d.dof.aperture_fstop=fs*FS; d.dof.focus_distance=focus or (to-p).length
     for o in SC.objects:
         if o.get('face'): o.rotation_euler=(p-o.location).to_track_quat('Z','Y').to_euler()
 # ---------- assets
@@ -109,7 +110,7 @@ def forest(seed=4,clear=5.2,trees=True):
     inst(log,(-3.7,1.2,.1),1,1.1); inst(log,(4.2,-4,.1),1.1,.5)
 def car(y0=2.0,on=True,blink=True):
     """an ordinary dark hatchback; front end faces -Y"""
-    g=[]; paint=mat('paint',(.035,.008,.010),.28,.5,coat=1); blk=mat('blkp',(.010,.010,.011),.5); gls=mat('gls',(.006,.008,.010),.04,0,coat=1); chrome=mat('chr',(.6,.6,.62),.15,1); rub=mat('rub',(.012,.012,.012),.85)
+    g=[]; paint=mat('paint',(.035,.008,.010),.28,.5,coat=1); blk=mat('blkp',(.010,.010,.011),.5); gls=mat('gls',(.006,.008,.010),.04,0,coat=1); chrome=mat('chr',(.10,.10,.105),.32,1); rub=mat('rub',(.012,.012,.012),.85)
     def prof(name,pts,wf,m,bev=.05,sub=1):
         n=len(pts); W=[wf(y,z) for y,z in pts]; v=[(-w,y,z) for (y,z),w in zip(pts,W)]+[(0,y,z) for y,z in pts]+[(w,y,z) for (y,z),w in zip(pts,W)]; f=[tuple(range(n-1,-1,-1)),tuple(range(2*n,3*n))]+[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in(0,1) for i in range(n)]
         o=mesh(name,v,f,m,True); b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=4; b.limit_method='ANGLE'; b.angle_limit=rad(25); w=o.modifiers.new('w','WEIGHTED_NORMAL'); g.append(o); return o
@@ -129,10 +130,11 @@ def car(y0=2.0,on=True,blink=True):
     for z in(.60,.655,.71): 
         bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-.035,z)); o=bpy.context.object; o.scale=(.70,.03,.014); o.data.materials.append(chrome); g.append(o)
     for (z,h,w) in((.655,.15,.80),(.36,.10,1.0)): bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-.015,z)); o=bpy.context.object; o.scale=(w,.03,h); o.data.materials.append(blk); g.append(o)
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-.05,.47)); o=bpy.context.object; o.scale=(.46,.015,.10); o.data.materials.append(mat('plate',(.55,.55,.52),.5)); g.append(o)
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-.05,.47)); o=bpy.context.object; o.scale=(.40,.015,.095); o.data.materials.append(mat('plate',(.30,.30,.28),.5)); g.append(o)
+    c=bpy.data.curves.new('no','FONT'); c.body='UK 00 AA 1313'; c.size=.062; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.001; o=link(bpy.data.objects.new('no',c)); o.location=(0,-.060,.47); o.rotation_euler=(pi/2,0,0); c.materials.append(blk); g.append(o)
     for o in g: o.location.y+=y0
     if on:
-        for s in(-1,1): spot((s*.6,y0-.08,.67),(s*.7,y0-12,.25),1500,62,(1,.84,.60),.8,.07); halo((s*.6,y0-.10,.66),.75,(1,.80,.52),2.2); beam((s*.6,y0-.1,.66),(s*.04,-1,-.02),9,1.7,(1,.82,.56),.05)
+        for s in(-1,1): spot((s*.6,y0-.08,.67),(s*.7,y0-12,.25),1500,62,(1,.84,.60),.8,.07); halo((s*.6,y0-.10,.66),.95,(1,.80,.52),2.6); beam((s*.6,y0-.1,.66),(s*.04,-1,-.02),9,1.7,(1,.82,.56),.05)
     return g
 # ---------- characters
 VIS={'क':'kk','ख':'kk','ग':'kk','घ':'kk','ह':'aa','च':'CH','छ':'CH','ज':'CH','झ':'CH','ट':'DD','ठ':'DD','ड':'DD','ढ':'DD','ड़':'RR','त':'DD','थ':'TH','द':'DD','ध':'TH','न':'nn','ण':'nn','प':'PP','फ':'FF','ब':'PP','भ':'PP','म':'PP','य':'I','र':'RR','ल':'nn','व':'FF','श':'CH','ष':'CH','स':'SS'}
@@ -150,6 +152,7 @@ def visemes(words):
         for v,x in q: d=(b-a)*x/T; out.append((v,t,t+d)); t+=d
     return out
 WORDS=json.load(open(F+'words.json')); ENV=json.load(open(F+'env.json'))
+HAIRW=1.9
 class Char:
     def __init__(s,who,scale=1):
         with bpy.data.libraries.load(F+who+'.blend') as (a,b): b.objects=list(a.objects)
@@ -161,6 +164,12 @@ class Char:
         s.base={n:q[0].value for n,q in s.K.items() if n.startswith('viseme') or n[0].islower() and '-' not in n and 'macro' not in n and any(n.startswith(p) for p in('brow','eye','jaw','mouth','cheek','nose','tongue'))}
         s.P0={b.name:b.matrix_basis.to_quaternion() for b in s.rig.pose.bones}; s.bind={b.name:(b.matrix.copy()) for b in s.rig.pose.bones}
         s.hair=next((o for o in s.obs if o.name.startswith(who+'_hair')),None)
+        # strands about one pixel wide: crisp at few samples
+        for o in s.obs:
+            if o.type=='CURVES':
+                c=o.data; bd='beard' in o.name; nc=len(c.curves)
+                if not bd: c.remove_curves(indices=[i for i in range(nc) if i%5 in(1,3)])
+                a=c.attributes['radius']; r=np.zeros(len(c.points),np.float32); a.data.foreach_get('value',r); a.data.foreach_set('value',r*(HAIRW if not bd else 1.35)); c.update_tag()
         if s.hair and who!='kabir':
             c=s.hair.data; n=len(c.points); s.H=np.zeros(n*3,np.float32); c.attributes['position'].data.foreach_get('vector',s.H); s.H=np.c_[s.H.reshape(-1,3),np.ones(n)]; z0=s.rig.data.bones['head'].head_local.z; q=np.clip((z0+.03-s.H[:,2])/.20,0,1); s.hw=q*q*(3-2*q); s.hair.parent=None; s.hair.parent=s.rig; s.hair.matrix_parent_inverse=Matrix.Identity(4); s.hair.matrix_basis=Matrix.Identity(4)
         s.lines=[]; s.seed=sum(map(ord,who)); r=random.Random(s.seed); s.bl=[]; t=r.uniform(.6,2)
@@ -216,16 +225,23 @@ def fist(c,s,k=38):
     for i in(2,3,4,5):
         for j in(1,2,3): c.p(f'finger{i}-{j}.{s}',0,k*x,0)
 def hug(c,k=1,t=0):
-    q=.6*sin(t*2*pi/3.4)
-    for s,x in(('L',1),('R',-1)):
-        c.p('upperarm01.'+s,-3*k,13*x*k,-26*x*k); c.p('lowerarm01.'+s,(-27-4*x)*k+q,20*x*k,-55*x*k); c.p('lowerarm02.'+s,0,34*x*k,0); fist(c,s,17*k)
+    q=.8*sin(t*2*pi/3.4)
+    for s,a in HUG.items():
+        c.p('upperarm01.'+s,*a[:3]); c.p('lowerarm01.'+s,a[3]+q,a[4],a[5]); c.p('lowerarm02.'+s,0,a[6],0); c.p('wrist.'+s,*a[7:]); fist(c,s,14)
+HUG=dict(R=[-2.4,9.3,13.3,-36.3,-46.6,68.3,4.0,41.9,-45.8,12.8],L=[9.8,-9.2,-34.4,-32.9,36.8,-40.8,23.9,48.5,26.8,-19.9])
 import json as _j
 MARG=1.35
 def plate_cam(f): d=CAM.data; d.lens/=MARG; d.dof.use_dof=False; _j.dump(dict(m=[list(r) for r in CAM.matrix_world],lens=d.lens),open(f+'.json','w'))
-def backdrop(f,dist,w,h,gain=1):
+def soft(f,b):
+    im=bpy.data.images.load(f)
+    if b:
+        from scipy.ndimage import gaussian_filter
+        w,h=im.size; a=np.empty(w*h*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(h,w,4); a=gaussian_filter(np.minimum(a,4),(b,b,0)); im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
+    return im
+def backdrop(f,dist,w,h,gain=1,blur=0):
     q=_j.load(open(f+'.json')); M=Matrix(q['m']); hh=18/q['lens']*dist; hw=hh*w/h; o=mesh('backdrop',[M@V(p) for p in((-hw,-hh,-dist),(hw,-hh,-dist),(hw,hh,-dist),(-hw,hh,-dist))],[(0,1,2,3)]); uv=o.data.uv_layers.new(); 
     for i,p in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[i].uv=p
-    m=bpy.data.materials.new('bd'); m.use_nodes=True; n,l=m.node_tree.nodes,m.node_tree.links; n.clear(); t=n.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f); t.image.colorspace_settings.name='Linear Rec.709'; e=n.new('ShaderNodeEmission'); e.inputs[1].default_value=gain; oo=n.new('ShaderNodeOutputMaterial'); l.new(t.outputs[0],e.inputs[0]); l.new(e.outputs[0],oo.inputs[0]); m['nofog']=1; o.data.materials.append(m)
+    m=bpy.data.materials.new('bd'); m.use_nodes=True; n,l=m.node_tree.nodes,m.node_tree.links; n.clear(); t=n.new('ShaderNodeTexImage'); t.image=soft(f,blur); t.image.colorspace_settings.name='Linear Rec.709'; e=n.new('ShaderNodeEmission'); e.inputs[1].default_value=gain; oo=n.new('ShaderNodeOutputMaterial'); l.new(t.outputs[0],e.inputs[0]); l.new(e.outputs[0],oo.inputs[0]); m['nofog']=1; o.data.materials.append(m)
     o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False; return o
 def night(): 
     """moonlit sky, lighter low down where the mist hangs"""

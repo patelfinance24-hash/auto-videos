@@ -16,9 +16,10 @@ def naina():
     grow(h,[h.b,bl],st,n=18000,L=.55,layer=.013,clump=280,cl=.55); o=h.parts['naina_hair']; o.data.materials.clear(); o.data.materials.append(hair_mat('h1',1,.1,.27))
     g=jewel_mat('gold'); blk=jewel_mat('blk',(.01,.01,.01),0,.15); red=jewel_mat('red',(.30,.004,.010),.3,.2)
     keys(h,browInnerUp=.3,eyeWide=.05,jawOpen=.03,mouthSmile=.08)
-    e=eyes_c(h); p=surf(h,0,e.z+.024); attach(h,ball(p,.0038,jewel_mat('bindi',(.30,.004,.008),0,.5)))
+    e=eyes_c(h); p=surf(h,0,e.z+.024); q_=ball(p,.0040,jewel_mat('bindi',(.30,.004,.008),0,.55)); q_.scale.y=.22; bpy.context.view_layer.update(); attach(h,q_)
     v=[q for q in grp(h,'scalp') if abs(q.x)<.006]; fr=min(v,key=lambda q:q.y)
-    for i in range(9): q=bvh([h.b]).find_nearest(fr+V((0,.0045*i,.0035*i)))[0]; attach(h,ball(q,.0024,jewel_mat('sind',(.45,.01,.005),0,.9)))
+    bs=bvh([h.b]); sm=jewel_mat('sind',(.40,.008,.006),0,1); rg=random.Random(2)
+    for i in range(150): f_=rg.random(); q=bs.find_nearest(fr+V((rg.gauss(0,.0009),.040*f_,.031*f_)))[0]+V((0,0,.0006)); attach(h,ball(q,rg.uniform(.0005,.0012),sm))
     jhumka(h,g); necklace(h,[blk,blk,g],drop=.155,pend=g,colliders=[h.b,bl]); bangles(h,[red,g,red])
     lp=sum(grp(h,'lips'),V((0,0,0)))/len(grp(h,'lips')); q=surf(h,.0135,lp.z+.024); attach(h,ball(q,.0016,g)); return h
 def kabir():
@@ -26,8 +27,7 @@ def kabir():
       [('chin/chin-width-incr',.15),('nose/nose-hump-incr',.45),('nose/nose-width2-incr',.25),('mouth/mouth-lowerlip-volume-incr',.35),('mouth/mouth-upperlip-volume-incr',.2),('nose/nose-scale-vert-incr',.2),('eyebrows/eyebrows-trans-down',.15),('eyes/*eye-scale-incr',.55),('eyes/*eye-epicanthus-out',.6),('torso/torso-scale-horiz-decr',.3)],
       brow='mindfront_eyebrows_05',skin_kw=dict(val=.50,sat=1.15,tint=(1,.86,.70),rough=.5,wrinkle=.4))
     arms_down(h,38); recolor(h,'Eyebrows',(.006,.004,.003))
-    t=garment(h,'tee',cloth_mat('tee',(.30,.26,.19),noisec=.15),lambda c:-.72<c.z<-.10-max(0,.05-abs(c.x))*1.5*(c.y<0) and abs(c.x)<.26,off=.006)
-    k=garment(h,'jacket',cloth_mat('jacket',(.05,.022,.016),rough=.75,scale=500,bump=.5),lambda c:-.72<c.z<-.055 and abs(c.x)<.64 and (c.y>-.02 or abs(c.x)>.055+max(0,-c.z-.1)*.10),off=.0135,thick=.005,wr=.007); garment(h,'pants',cloth_mat('pants',(.012,.014,.020),rough=.8,scale=600),lambda c:-1.42<c.z<-.52 and abs(c.x)<.33,off=.0045,wr=.006)
+    clothes(h,'suit','male_casualsuit05',val=.85,sat=.85,tint=(1,.93,.86)); clothes(h,'shoes','shoes01',val=.6,rough=.45,weave=0,bump=0)
     hm=hair_mat('h2',1,.05,.3)
     def st(p,s,r,sd):
         top=max(0,min(1,(r.z+.0)/.05)); return V((.55+.3*sd,.30-.35*sd,.25*top-9*s-1.3*(1-top)))+r.normalized()*(.45*top+.08)
@@ -37,7 +37,7 @@ def amma():
     h=human('amma',dict(gender=0,age=.97,muscle=.3,weight=.42,proportions=.4,height=.35),(.32,.46,.22),'onlytheghosts_old_eurasian_female',
       [('nose/nose-point-down',.4),('nose/nose-hump-incr',.35),('eyes/*eye-bag-incr',.6),('mouth/mouth-laugh-lines-in',.6),('cheek/*cheek-volume-decr',.6),('mouth/mouth-upperlip-volume-decr',.6)],
       brow='mindfront_eyebrows_13',skin_kw=dict(val=.56,sat=1.15,tint=(1,.85,.70),rough=.56,wrinkle=.8,pore=.2))
-    arms_down(h,38); recolor(h,'Eyebrows',(.35,.33,.30)); k=garment(h,'blouse',cloth_mat('blouse',(.36,.33,.28)),lambda c:-.6<c.z<-.10 and abs(c.x)<.30,off=.007); skirt(h,zari(cloth_mat('alow',(.50,.47,.41),noisec=.15),'Z',.16,9,(.10,.012,.010),.01),-.36)
+    arms_down(h,38); recolor(h,'Eyebrows',(.35,.33,.30)); k=garment(h,'blouse',cloth_mat('blouse',(.36,.33,.28)),lambda c:-.6<c.z<-.075-max(0,.075-abs(c.x))*.8 and abs(c.x)<.30,off=.006); skirt(h,zari(cloth_mat('alow',(.50,.47,.41),noisec=.15),'Z',.16,9,(.10,.012,.010),.01),-.36)
     def st(p,s,r,sd):
         side=1 if r.x>=0 else -1; return V((side*max(0,.35-s*3),1,-.25-s*2)) if p.y<.09 else V((-p.x*3,-.3,-1))
     grow(h,[h.b,k],st,n=15000,L=.20,layer=.008,clump=220,cl=.35,jitter=.45); o=h.parts['amma_hair']; o.data.materials.clear(); o.data.materials.append(hair_mat('h3',.09,.1,.4))
@@ -63,7 +63,7 @@ def nishi():
         return V((-side*max(0,abs(p.x)-.09)*3+.10*sin(s*26+sd*9),(-.16 if sd<.6 else .10),-1))
     grow(h,[h.b,k],st,n=17000,L=.72,step=.02,layer=.018,clump=120,cl=.88,jitter=.3,lenvar=.4,wet=.9,acc=None); o=h.parts['nishi_hair']; o.data.materials.clear(); o.data.materials.append(hair_mat('h4',1,0,.18))
     g=jewel_mat('oldgold',(.42,.27,.09),1,.45); jhumka(h,g); bangles(h,[jewel_mat('r',(.2,.004,.006),.2,.3),g])
-    p=surf(h,0,e.z+.024); attach(h,ball(p,.0065,jewel_mat('bd',(.32,.004,.004),0,.6)))
+    p=surf(h,0,e.z+.024); attach(h,ball(p,.0060,jewel_mat('bd',(.32,.004,.004),0,.6),1))
     scalp_tint(h,(.01,.01,.012),.6); keys(h,jawOpen=.5,mouthSmile=.6,mouthStretch=.7,eyeWide=1,mouthUpperUp=.55,mouthLowerDown=.6,browInnerUp=.2); pose(h,'head',rx=9,ry=13); return h
 h=globals()[who](); bpy.context.view_layer.update(); c=head_info(h)[1]; c=V((0,c.y-.03,c.z-.12)); print(who,'built',round(time.time()-t0,1),c)
 pal=dict(naina=((1,.76,.55),(.42,.6,1)),kabir=((1,.76,.55),(.42,.6,1)),amma=((1,.66,.40),(.42,.58,1)),nishi=((.45,.6,1),(1,.12,.06)))[who]
