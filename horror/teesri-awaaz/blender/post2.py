@@ -10,7 +10,7 @@ def clip(s):
     n=round(b*24)-round(a*24); o=f'{O}/{p}{k}.mkv'; new=max(os.path.getmtime(f%i) for i in range(i0,i1))
     if not os.path.exists(o) or os.path.getmtime(o)<new:
         v='null' if r==24 else 'tpad=stop_mode=clone:stop_duration=0.5,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none'
-        run(['nice','ffmpeg','-v','error','-y','-threads','2','-framerate',str(r),'-start_number',str(i0),'-i',f,'-frames:v',str(n),'-vf',v+f',tpad=stop_mode=clone:stop_duration=0.5,trim=end_frame={n},format=yuv444p','-c:v','libx264','-preset','veryfast','-crf','6',o])
+        run(['nice','ffmpeg','-v','error','-y','-threads','2','-framerate',str(r),'-start_number',str(i0),'-t',f'{(i1-i0-.5)/r:.4f}','-i',f,'-frames:v',str(n),'-vf',v+f',tpad=stop_mode=clone:stop_duration=0.5,trim=end_frame={n},format=yuv444p','-c:v','libx264','-preset','veryfast','-crf','6',o])
     return o,n
 L=list(ThreadPoolExecutor(2).map(clip,S)); N=sum(n for _,n in L); print('frames',N)
 open(f'{O}/{p}.txt','w').write(''.join(f"file '{os.path.basename(o)}'\n" for o,_ in L))

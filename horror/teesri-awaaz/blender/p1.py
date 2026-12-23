@@ -66,7 +66,7 @@ elif shot=='h':
     def anim(t):
         e=ss(24.0,24.5,t); a.place(.10,-.10-.25*e,-8); a.x(browDown=.45,eyeWide=.45*ss(25.9,26.4,t)+.15,browInnerUp=-.1,noseSneer=.15); a.head(3-3*e,0,-6+8*ss(26.0,26.8,t)); a.gaze=(-6,2); u=(t-24.1)/4.6; cam(hd+V((-.12,-1.42+.42*u,-.02)),hd+V((.075,0,-.015+.0*u)),68,2.8,focus=1.28-.42*u,shake=.010,t=t)
     def post(t):
-        e=ss(24.0,24.7,t); p=V((.335,-.46,1.06+.17*e+.010*sin(t*2))); 
+        e=ss(24.0,25.3,t); p=V((.335,-.46,1.17+.06*e+.010*sin(t*2))); 
         for o in lt: o.rotation_euler=(0,rad(5*sin(t*2.3)),rad(20)); o.location=p
         fo.location=p+V((0,0,.14)); fh.location=p+V((0,-.02,.13)); fire.energy=5.5*(1+.18*nz(t,3,9)+.1*nz(t,4,17))
 elif shot=='i':
