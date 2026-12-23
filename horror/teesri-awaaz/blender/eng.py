@@ -157,6 +157,10 @@ class Char:
     def __init__(s,who,scale=1):
         with bpy.data.libraries.load(F+who+'.blend') as (a,b): b.objects=list(a.objects)
         s.who=who; s.obs=[o for o in b.objects if o]; [link(o) for o in s.obs]; s.rig=next(o for o in s.obs if o.get('role')=='rig'); s.body=next(o for o in s.obs if o.get('role')=='body'); bpy.context.view_layer.update()
+        if who=='naina': # saree falls to the ground
+            lo=next(o for o in s.obs if o.name.startswith('naina.lower')); mw=lo.matrix_world; mi=mw.inverted(); z0=min((mw@v.co).z for v in lo.data.vertices)
+            for v in lo.data.vertices:
+                p=mw@v.co; q=max(0,1-(p.z-z0)/.5); p.z-=(z0-.012)*q*q*(3-2*q); p.y-=.13*q**1.6*max(0,min(1,(.06-p.y)/.10)); p.x*=1+.10*q*q; v.co=mi@p
         s.K={}
         for o in s.obs:
             k=getattr(o.data,'shape_keys',None)
@@ -239,9 +243,9 @@ def soft(f,b):
         w,h=im.size; a=np.empty(w*h*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(h,w,4); a=gaussian_filter(np.minimum(a,4),(b,b,0)); im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
     return im
 def backdrop(f,dist,w,h,gain=1,blur=0):
-    q=_j.load(open(f+'.json')); M=Matrix(q['m']); hh=18/q['lens']*dist; hw=hh*w/h; o=mesh('backdrop',[M@V(p) for p in((-hw,-hh,-dist),(hw,-hh,-dist),(hw,hh,-dist),(-hw,hh,-dist))],[(0,1,2,3)]); uv=o.data.uv_layers.new(); 
-    for i,p in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[i].uv=p
-    m=bpy.data.materials.new('bd'); m.use_nodes=True; n,l=m.node_tree.nodes,m.node_tree.links; n.clear(); t=n.new('ShaderNodeTexImage'); t.image=soft(f,blur); t.image.colorspace_settings.name='Linear Rec.709'; e=n.new('ShaderNodeEmission'); e.inputs[1].default_value=gain; oo=n.new('ShaderNodeOutputMaterial'); l.new(t.outputs[0],e.inputs[0]); l.new(e.outputs[0],oo.inputs[0]); m['nofog']=1; o.data.materials.append(m)
+    q=_j.load(open(f+'.json')); M=Matrix(q['m']); hh=18/q['lens']*dist; hw=hh*w/h; EX=.4; hh*=1+2*EX; hw*=1+2*EX; o=mesh('backdrop',[M@V(p) for p in((-hw,-hh,-dist),(hw,-hh,-dist),(hw,hh,-dist),(-hw,hh,-dist))],[(0,1,2,3)]); uv=o.data.uv_layers.new(); 
+    for i,p in enumerate(((-EX,-EX),(1+EX,-EX),(1+EX,1+EX),(-EX,1+EX))): uv.data[i].uv=p
+    m=bpy.data.materials.new('bd'); m.use_nodes=True; n,l=m.node_tree.nodes,m.node_tree.links; n.clear(); t=n.new('ShaderNodeTexImage'); t.image=soft(f,blur); t.extension='EXTEND'; t.image.colorspace_settings.name='Linear Rec.709'; e=n.new('ShaderNodeEmission'); e.inputs[1].default_value=gain; oo=n.new('ShaderNodeOutputMaterial'); l.new(t.outputs[0],e.inputs[0]); l.new(e.outputs[0],oo.inputs[0]); m['nofog']=1; o.data.materials.append(m)
     o.visible_diffuse=o.visible_glossy=o.visible_shadow=o.visible_transmission=False; return o
 def night(): 
     """moonlit sky, lighter low down where the mist hangs"""

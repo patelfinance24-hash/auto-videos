@@ -7,6 +7,8 @@ p1.py b 12 fr2
 p1.py f 12 fr2
 p1.py e 12 fr2
 p1.py g 12 fr2
+p1.py h 12 fr2
+p1.py a 12 fr2
 run.py 2a 12 f/2a
 run.py 2b 12 f/2b
 run.py 2c 12 f/2c
