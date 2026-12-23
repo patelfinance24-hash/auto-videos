@@ -1,0 +1,1 @@
+cd $(dirname $0); printf "%s\n" "naina" "nishi" "kabir" "amma" "naina -x" | xargs -P 2 -I{} sh -c 'set -- {}; ../v/bin/python cast.py $1 720 960 56 $2 2>&1 | grep -E "Error:|line [0-9]|done"'; echo ALLDONE

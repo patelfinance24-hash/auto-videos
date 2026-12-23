@@ -1,0 +1,254 @@
+import bpy,os,math,random,re,numpy as np
+from math import radians as rad,sin,cos,pi
+from mathutils import Vector as V,Matrix,noise
+from mathutils.bvhtree import BVHTree
+S='/tmp/claude-0/s/612931396647/scratchpad/'; D=S+'mh/data/'; TG=S+'mh/ext/mpfb/data/targets/'
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mpfb')
+from bl_ext.user_default.mpfb.services.humanservice import HumanService as H
+from bl_ext.user_default.mpfb.services.targetservice import TargetService as T
+from bl_ext.user_default.mpfb.services.faceservice import FaceService as F
+SC=bpy.context.scene
+def link(o): SC.collection.objects.link(o); return o
+def nodes(m):
+    m.use_nodes=True; return m.node_tree.nodes,m.node_tree.links
+def principled(name,**k):
+    m=bpy.data.materials.new(name); n,l=nodes(m); p=n.get('Principled BSDF') or n.new('ShaderNodeBsdfPrincipled')
+    for a,v in k.items(): p.inputs[a.replace('_',' ')].default_value=v
+    return m,n,l,p
+def tex(n,path,cs='sRGB'):
+    t=n.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path,check_existing=True); t.image.colorspace_settings.name=cs; return t
+def rest_attr(o,co=None):
+    me=o.data; a=me.attributes.get('rest') or me.attributes.new('rest','FLOAT_VECTOR','POINT'); q=np.zeros(len(me.vertices)*3,dtype=np.float32)
+    if co is None: me.vertices.foreach_get('co',q)
+    else: q[:]=np.asarray(co,dtype=np.float32).ravel()
+    a.data.foreach_set('vector',q)
+class RC:
+    def __init__(s,n): t=n.new('ShaderNodeAttribute'); t.attribute_name='rest'; s.outputs={'Object':t.outputs['Vector']}
+def skin_mat(name,skin,tint=(1,1,1),sat=1,val=1,sss=.12,rough=.5,wrinkle=.25,pore=.12,veins=0,dirt=0,spots=()):
+    d=D+'skins/'+skin+'/'; t=open(d+skin+'.mhmat').read(); f=d+re.search(r'diffuseTexture\s+(\S.*)',t).group(1).strip()
+    m,n,l,p=principled(name,Roughness=rough); im=tex(n,f); hs=n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=sat; hs.inputs['Value'].default_value=val; l.new(im.outputs[0],hs.inputs['Color'])
+    mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; l.new(hs.outputs[0],mx.inputs[6]); mx.inputs[7].default_value=(*tint,1); col=mx.outputs[2]
+    co=RC(n)
+    # blotchy natural colour variation
+    nz=n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=22; nz.inputs['Detail'].default_value=6; l.new(co.outputs['Object'],nz.inputs['Vector'])
+    r=n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=(.86,.80,.78,1) if not dirt else (.35,.33,.36,1); r.color_ramp.elements[1].color=(1.06,1.02,1,1); r.color_ramp.elements[0].position=.33; r.color_ramp.elements[1].position=.62; l.new(nz.outputs[0],r.inputs[0])
+    m2=n.new('ShaderNodeMix'); m2.data_type='RGBA'; m2.blend_type='MULTIPLY'; m2.inputs[0].default_value=.55 if not dirt else dirt; l.new(col,m2.inputs[6]); l.new(r.outputs[0],m2.inputs[7]); col=m2.outputs[2]
+    if veins:
+        vo=n.new('ShaderNodeTexVoronoi'); vo.feature='DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value=30; w=n.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value=18; a=n.new('ShaderNodeVectorMath'); a.operation='MULTIPLY_ADD'; l.new(co.outputs['Object'],w.inputs['Vector']); l.new(w.outputs[1],a.inputs[0]); a.inputs[1].default_value=(.06,)*3; l.new(co.outputs['Object'],a.inputs[2]); l.new(a.outputs[0],vo.inputs['Vector'])
+        vr=n.new('ShaderNodeValToRGB'); vr.color_ramp.elements[0].color=(.16,.14,.24,1); vr.color_ramp.elements[1].color=(1,1,1,1); vr.color_ramp.elements[1].position=.055; l.new(vo.outputs[0],vr.inputs[0])
+        m3=n.new('ShaderNodeMix'); m3.data_type='RGBA'; m3.blend_type='MULTIPLY'; m3.inputs[0].default_value=veins; l.new(col,m3.inputs[6]); l.new(vr.outputs[0],m3.inputs[7]); col=m3.outputs[2]
+    for (c,rad_,dark) in spots:
+        ds=n.new('ShaderNodeVectorMath'); ds.operation='DISTANCE'; l.new(co.outputs['Object'],ds.inputs[0]); ds.inputs[1].default_value=c; mr=n.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHSTEP'; mr.inputs[1].default_value=rad_*.35; mr.inputs[2].default_value=rad_; mr.inputs[3].default_value=1; mr.inputs[4].default_value=0; l.new(ds.outputs['Value'],mr.inputs[0]); q=n.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; l.new(mr.outputs[0],q.inputs[0]); l.new(col,q.inputs[6]); q.inputs[7].default_value=(*dark,1); col=q.outputs[2]
+    l.new(col,p.inputs['Base Color'])
+    p.inputs['Subsurface Weight'].default_value=sss; p.inputs['Subsurface Radius'].default_value=(1,.35,.2); p.inputs['Subsurface Scale'].default_value=.008; p.inputs['Specular IOR Level'].default_value=.42
+    # wrinkles from the photo texture + fine pores
+    bw=n.new('ShaderNodeRGBToBW'); l.new(im.outputs[0],bw.inputs[0]); b1=n.new('ShaderNodeBump'); b1.inputs['Strength'].default_value=wrinkle; b1.inputs['Distance'].default_value=.004; l.new(bw.outputs[0],b1.inputs['Height'])
+    pn=n.new('ShaderNodeTexNoise'); pn.inputs['Scale'].default_value=900; pn.inputs['Detail'].default_value=2; l.new(co.outputs['Object'],pn.inputs['Vector']); b2=n.new('ShaderNodeBump'); b2.inputs['Strength'].default_value=pore; b2.inputs['Distance'].default_value=.0006; l.new(pn.outputs[0],b2.inputs['Height']); l.new(b1.outputs[0],b2.inputs['Normal']); l.new(b2.outputs[0],p.inputs['Normal'])
+    rm=n.new('ShaderNodeMapRange'); rm.inputs[3].default_value=rough-.1; rm.inputs[4].default_value=rough+.12; l.new(nz.outputs[0],rm.inputs[0]); l.new(rm.outputs[0],p.inputs['Roughness'])
+    return m
+def hair_mat(name,mel=.95,red=.2,rough=.32,tint=(1,1,1)):
+    m=bpy.data.materials.new(name); n,l=nodes(m); n.clear(); o=n.new('ShaderNodeOutputMaterial'); h=n.new('ShaderNodeBsdfHairPrincipled'); h.parametrization='MELANIN'
+    h.inputs['Melanin'].default_value=mel; h.inputs['Melanin Redness'].default_value=red; h.inputs['Roughness'].default_value=rough; h.inputs['Radial Roughness'].default_value=.4; h.inputs['Random Color'].default_value=.25; h.inputs['Tint'].default_value=(*tint,1)
+    l.new(h.outputs[0],o.inputs[0]); return m
+def cloth_mat(name,col,rough=.85,scale=900,bump=.25,sheen=.3,border=None,noisec=.25,stripes=None,uv=False):
+    m,n,l,p=principled(name,Roughness=rough,Sheen_Weight=sheen); co=RC(n); c=co.outputs['Object']
+    nz=n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=14; nz.inputs['Detail'].default_value=8; l.new(c,nz.inputs['Vector']); r=n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=(*[x*(1-noisec*1.6) for x in col],1); r.color_ramp.elements[1].color=(*[min(1,x*(1+noisec)) for x in col],1); r.color_ramp.elements[0].position=.3; r.color_ramp.elements[1].position=.7; l.new(nz.outputs[0],r.inputs[0]); l.new(r.outputs[0],p.inputs['Base Color'])
+    w=[]
+    for ax in 'XZ':
+        q=n.new('ShaderNodeTexWave'); q.bands_direction=ax; q.inputs['Scale'].default_value=scale/3; q.inputs['Distortion'].default_value=1; l.new(c,q.inputs['Vector']); w.append(q)
+    a=n.new('ShaderNodeMath'); a.operation='MAXIMUM'; l.new(w[0].outputs[1],a.inputs[0]); l.new(w[1].outputs[1],a.inputs[1]); b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.0006; l.new(a.outputs[0],b.inputs['Height'])
+    n2=n.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=9; n2.inputs['Detail'].default_value=3; n2.inputs['Distortion'].default_value=1.2; l.new(c,n2.inputs['Vector']); b0=n.new('ShaderNodeBump'); b0.inputs['Strength'].default_value=.5; b0.inputs['Distance'].default_value=.012; l.new(n2.outputs[0],b0.inputs['Height']); l.new(b0.outputs[0],b.inputs['Normal']); l.new(b.outputs[0],p.inputs['Normal'])
+    m['col']=list(col); return m
+def ev(o):
+    dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world
+    v=[M@x.co for x in me.vertices]; f=[tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear(); return v,f
+def bvh(obs):
+    v=[];f=[]
+    for o in obs:
+        a,b=ev(o); k=len(v); v+=a; f+=[tuple(i+k for i in p) for p in b]
+    return BVHTree.FromPolygons(v,f)
+class Hum: pass
+def human(name,macro,race,skin,targets=(),eyes='brown',brow='eyebrow006',skin_kw={},lash='eyelashes02',eyemat=None):
+    h=Hum(); h.name=name; m=T.get_default_macro_info_dict(); m.update(macro); m['race']=dict(zip(('asian','caucasian','african'),race))
+    b=H.create_human(macro_detail_dict=m); b.name=name; h.b=b
+    for t,w in targets:
+        d,f=t.split('/'); fs=[f] if not f.startswith('*') else ['l-'+f[1:],'r-'+f[1:]]
+        for x in fs: T.load_target(b,TG+d+'/'+x+'.target.gz',weight=w,name=x)
+    h.rig=H.add_builtin_rig(b,'default') or [o for o in bpy.data.objects if o.type=='ARMATURE'][-1]
+    h.skin=skin_mat(name+'_skin',skin,**skin_kw)
+    b.data.materials.clear(); b.data.materials.append(h.skin); [setattr(p,'material_index',0) for p in b.data.polygons]
+    h.parts={}
+    for k,p in(('Eyes','eyes/high-poly/high-poly.mhclo'),('Eyebrows',f'eyebrows/{brow}/{brow}.mhclo'),('Eyelashes',f'eyelashes/{lash}/{lash}.mhclo'),('Teeth','teeth/teeth_base/teeth_base.mhclo'),('Tongue','tongue/tongue01/tongue01.mhclo')):
+        h.parts[k]=H.add_mhclo_asset(D+p,b,asset_type=k,subdiv_levels=1)
+    F.load_targets(b,load_microsoft_visemes=False,load_meta_visemes=True,load_arkit_faceunits=True); F.interpolate_targets(b)
+    e=h.parts['Eyes']; em,n,l,p=principled(name+'_eye',Roughness=.05); t=tex(n,D+f'eyes/materials/{eyes}_eye.png'); hs=n.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value=.72; hs.inputs['Saturation'].default_value=.95; l.new(t.outputs[0],hs.inputs['Color']); l.new(hs.outputs[0],p.inputs['Base Color']); l.new(t.outputs[1],p.inputs['Alpha']); p.inputs['Coat Weight'].default_value=1; p.inputs['Coat Roughness'].default_value=.02
+    if eyemat: eyemat(em,n,l,p,hs)
+    e.data.materials.clear(); e.data.materials.append(em); h.eyemat=em
+    s=b.modifiers.new('sub','SUBSURF'); s.levels=0; s.render_levels=1; h.nz=h.rig.data.bones['head'].head_local.z; rest_attr(b,morph(b)); return h
+def pose(h,bone,rx=0,ry=0,rz=0):
+    """rotate about world-ish axes, given in rest space"""
+    pb=h.rig.pose.bones[bone]; pb.rotation_mode='QUATERNION'; R=(Matrix.Rotation(rad(rz),3,'Z')@Matrix.Rotation(rad(ry),3,'Y')@Matrix.Rotation(rad(rx),3,'X')); B=pb.bone.matrix_local.to_3x3(); pb.rotation_quaternion=(B.inverted()@R@B).to_quaternion()
+def arms_down(h,a=38,fwd=4):
+    for s,x in(('L',1),('R',-1)): pose(h,'upperarm01.'+s,ry=a*x,rx=-fwd); pose(h,'lowerarm01.'+s,rx=-12)
+    bpy.context.view_layer.update()
+def keys(h,**k):
+    for a,v in k.items():
+        for n in ([a] if a in h.b.data.shape_keys.key_blocks else [a+'Left',a+'Right']):
+            h.b.data.shape_keys.key_blocks[n].value=v
+            for o in h.parts.values():
+                if o and getattr(o.data,'shape_keys',None) and n in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks[n].value=v
+def morph(b):
+    kb=b.data.shape_keys; n=len(b.data.vertices); base=np.zeros(n*3); kb.key_blocks[0].data.foreach_get('co',base); out=base.copy()
+    for k in kb.key_blocks[1:]:
+        if k.value: t=np.zeros(n*3); k.data.foreach_get('co',t); out+=k.value*(t-base)
+    return out.reshape(-1,3)
+def garment(h,name,mat,keep,src=('helper-tights',),off=.006,thick=.0025,sub=2,flare=None,wr=.004):
+    """clothing cut from the fitted helper shell of the body; keeps the body's skin weights"""
+    b=h.b; gi={b.vertex_groups[g].index for g in src}; P=morph(b); ok=np.zeros(len(P),bool); nz=h.nz
+    for v in b.data.vertices:
+        if any(g.group in gi and g.weight>.5 for g in v.groups): ok[v.index]=True
+    fs=[tuple(p.vertices) for p in b.data.polygons if all(ok[i] for i in p.vertices)]; used=sorted({i for f in fs for i in f}); mp={i:j for j,i in enumerate(used)}
+    me=bpy.data.meshes.new(name); me.from_pydata([V(P[i]) for i in used],[],[tuple(mp[i] for i in f) for f in fs]); me.update(); o=link(bpy.data.objects.new(name,me))
+    for old in used:
+        for g in b.data.vertices[old].groups:
+            nm=b.vertex_groups[g.group].name
+            if nm in h.rig.data.bones: (o.vertex_groups.get(nm) or o.vertex_groups.new(name=nm)).add([mp[old]],g.weight,'REPLACE')
+    q=o.modifiers.new('x','SUBSURF'); q.levels=2; dg=bpy.context.evaluated_depsgraph_get(); m2=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); o.modifiers.clear(); o.data=me=m2
+    nr=[v.normal.copy() for v in me.vertices]; import bmesh
+    for v in me.vertices:
+        c=v.co.copy(); q=noise.noise(c*13)*.6+noise.noise(c*V((34,34,11)))*.5; v.co=c+nr[v.index]*(off+wr*q)
+        if flare: v.co=flare(v.co)
+    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(keep(V((v.co.x,v.co.y,v.co.z-nz))) for v in f.verts)],context='FACES')
+    for _ in range(3):
+        bd=[v for v in bm.verts if v.is_boundary]; new=[]
+        for v in bd: nb=[e.other_vert(v).co for e in v.link_edges if e.is_boundary]; new.append(v.co*.4+sum(nb,V((0,0,0)))/max(1,len(nb))*.6)
+        for v,c in zip(bd,new): v.co=c
+    bm.to_mesh(me); bm.free(); rest_attr(o)
+    a=o.modifiers.new('arm','ARMATURE'); a.object=h.rig; s=o.modifiers.new('s','SUBSURF'); s.levels=0; s.render_levels=1; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=thick; t.offset=1
+    me.materials.append(mat); [setattr(p,'use_smooth',True) for p in me.polygons]; o.parent=h.rig; h.parts[name]=o; return o
+def head_info(h):
+    M=h.rig.matrix_world@h.rig.pose.bones['head'].matrix; return M,(h.rig.matrix_world@h.rig.pose.bones['head'].tail)
+def scalp(h,density_faces=None,extra=None,seed=1):
+    b=h.b; gi=b.vertex_groups['scalp'].index; v,f=ev_nomask(b); sv={x.index for x in b.data.vertices if any(g.group==gi and g.weight>.3 for g in x.groups)}
+    fs=[p for p in f if all(i in sv for i in p)]; return v,fs
+def ev_nomask(b):
+    st=[(m,m.show_viewport) for m in b.modifiers if m.type in('MASK','SUBSURF')]
+    for m,_ in st: m.show_viewport=False
+    bpy.context.view_layer.update(); r=ev(b)
+    for m,s in st: m.show_viewport=s
+    bpy.context.view_layer.update(); return r
+def roots(v,fs,n,rng,acc=None):
+    A=[]
+    for f in fs: A.append((v[f[1]]-v[f[0]]).cross(v[f[-1]]-v[f[0]]).length)
+    A=np.cumsum(A); A/=A[-1]; out=[]
+    while len(out)<n:
+        f=fs[int(np.searchsorted(A,rng.random()))]; a,b_=rng.random(),rng.random()
+        if len(f)==4: p=(v[f[0]]*(1-a)+v[f[1]]*a)*(1-b_)+(v[f[3]]*(1-a)+v[f[2]]*a)*b_
+        else:
+            if a+b_>1: a,b_=1-a,1-b_
+            p=v[f[0]]+(v[f[1]]-v[f[0]])*a+(v[f[2]]-v[f[0]])*b_
+        if acc is None or rng.random()<acc(p): out.append(p)
+    return out
+def curves(name,strands,mat,r0=.00009,r1=.00003,bone=None,h=None):
+    c=bpy.data.hair_curves.new(name); c.add_curves([len(s) for s in strands]); P=np.array([q for s in strands for q in s],dtype=np.float32).ravel(); c.points.foreach_set('position',P)
+    R=np.concatenate([np.linspace(r0,r1,len(s)) for s in strands]).astype(np.float32); c.points.foreach_set('radius',R) if hasattr(c.points[0],'radius') else None
+    c.materials.append(mat); o=link(bpy.data.objects.new(name,c))
+    if h:
+        bpy.context.view_layer.update(); o.parent=h.rig; o.parent_type='BONE'; o.parent_bone='head'; bpy.context.view_layer.update(); o.matrix_world=Matrix.Identity(4); h.parts[name]=o
+    return o
+def grow(h,colliders,style,n=14000,L=.5,step=.018,seed=3,mat=None,name='hair',acc=None,off0=.003,layer=.018,jitter=.25,clump=220,cl=.6,r0=.00009,lenvar=.25,fs=None,wet=0,lens=None):
+    """style(p,u,s,root)-> wanted direction; strands slide over the colliders"""
+    rng=random.Random(seed); v,f0=scalp(h); rt=roots(v,fs or f0,n,rng,acc); bv=bvh(colliders); _,top=head_info(h); C=top+V((0,-.03,-.09)); h.C=C
+    G=roots(v,fs or f0,clump,rng,acc); from mathutils.kdtree import KDTree
+    kd=KDTree(len(G)); [kd.insert(g,i) for i,g in enumerate(G)]; kd.balance(); out=[]
+    def trace(p,lay,ln,sd):
+        pts=[p.copy()]; q=p.copy(); d=None; m=max(3,int(ln/step)); 
+        for i in range(m):
+            w=style(q-C,i*step,p-C,sd); w=w.normalized(); d=w if d is None else (d*.55+w*.45).normalized()
+            q=q+d*step; hit=bv.find_nearest(q,.09)
+            if hit[0] is not None:
+                a,nm,_,dist=hit; o_=off0+lay*min(1,(i+1)/4); side=(q-a).dot(nm)
+                if side<o_: q=a+nm*o_
+            pts.append(q.copy())
+        return pts
+    GS=[trace(g,layer*rng.random(),L*(1-lenvar*rng.random())*(lens(g-C) if lens else 1),rng.random()) for g in G]
+    for p in rt:
+        _,gi,_=kd.find(p); sd=rng.random(); lay=layer*rng.random(); s=trace(p,lay,L*(1-lenvar*rng.random())*(lens(p-C) if lens else 1),(gi*.618)%1); g=GS[gi]; jx=V((rng.gauss(0,1),rng.gauss(0,1),rng.gauss(0,1)))*jitter*.004
+        for i in range(1,len(s)):
+            k=min(i,len(g)-1); t=i/len(s); c=cl*t**.7; s[i]=s[i].lerp(g[k]+(jx*(1.4-t*wet)),c)+jx*t*.8+V(noise.noise_vector(s[i]*30+V((gi,0,0))))*.0022*t
+        out.append(s)
+    return curves(h.name+'_'+name,out,mat,r0=r0,h=h)
+def area(l,to,e,s,col,spread=180):
+    d=bpy.data.lights.new('L','AREA'); d.energy=e; d.size=s; d.color=col; d.spread=rad(spread); o=link(bpy.data.objects.new('L',d)); o.location=l; o.rotation_euler=(V(to)-V(l)).to_track_quat('-Z','Y').to_euler(); return o
+def camera(l,to,lens=85,fs=2.8):
+    c=bpy.data.cameras.new('c'); o=link(bpy.data.objects.new('c',c)); SC.camera=o; c.lens=lens; o.location=l; o.rotation_euler=(V(to)-V(l)).to_track_quat('-Z','Y').to_euler(); c.dof.use_dof=True; c.dof.focus_distance=(V(to)-V(l)).length-.07; c.dof.aperture_fstop=fs; return o
+def render(path,w,h,spp=48,exp=0):
+    r=SC.render; r.engine='CYCLES'; c=SC.cycles; c.samples=spp; c.use_denoising=True; c.max_bounces=6; c.transparent_max_bounces=24; r.resolution_x=w; r.resolution_y=h; r.filepath=path; SC.view_settings.view_transform='AgX'; SC.view_settings.look='AgX - Medium High Contrast'; SC.view_settings.exposure=exp; r.hair_type='STRIP' if hasattr(r,'hair_type') else 0; r.threads_mode='FIXED'; r.threads=2; bpy.ops.render.render(write_still=True)
+
+def drape(h,name,mat,fn,nu,nv,colliders,frames=55,mass=.25,bend=.4,thick=.002,pin=None,off=.016,push=None,clear=.006):
+    """real cloth simulation of a sheet laid over the character"""
+    v=[V(fn(i/(nu-1),j/(nv-1))) for j in range(nv) for i in range(nu)]; f=[(j*nu+i,j*nu+i+1,(j+1)*nu+i+1,(j+1)*nu+i) for j in range(nv-1) for i in range(nu-1)]
+    me=bpy.data.meshes.new(name); me.from_pydata(v,[],f); me.update(); o=link(bpy.data.objects.new(name,me)); flat=[(i/(nu-1),0,j/(nv-1)) for j in range(nv) for i in range(nu)]
+    cv,cf=[],[]
+    for q in colliders:
+        a,b=ev_nomask(q) if q is h.b else ev(q); b=[p for p in b if max(p)<13380] if q is h.b else b; k=len(cv); cv+=a; cf+=[tuple(i+k for i in p) for p in b]
+    cm=bpy.data.meshes.new('col'); cm.from_pydata(cv,[],cf); co=link(bpy.data.objects.new('col',cm)); c=co.modifiers.new('c','COLLISION'); co.collision.thickness_outer=off; co.collision.cloth_friction=18
+    if pin: g=o.vertex_groups.new(name='pin'); g.add([j*nu+i for j in range(nv) for i in range(nu) if pin(i/(nu-1),j/(nv-1))],1,'REPLACE')
+    m=o.modifiers.new('cl','CLOTH'); st=m.settings; st.quality=7; st.mass=mass; st.tension_stiffness=st.compression_stiffness=18; st.bending_stiffness=bend; st.air_damping=2; m.collision_settings.distance_min=off; m.collision_settings.collision_quality=3; m.collision_settings.use_self_collision=False
+    if pin: st.vertex_group_mass='pin'
+    n0=len(v)
+    SC.frame_start=1; SC.frame_end=frames+1; m.point_cache.frame_end=frames+1
+    for fr in range(1,frames+1): SC.frame_set(fr); bpy.context.view_layer.update()
+    dg=bpy.context.evaluated_depsgraph_get(); r=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=r; bpy.data.objects.remove(co); bv=bvh(push or colliders)
+    for _ in range(3):
+        for q in r.vertices:
+            a,nm,_i,dist=bv.find_nearest(q.co)
+            if (q.co-a).dot(nm)<clear: q.co=a+nm*clear
+        L=[[] for _ in r.vertices]
+        for e in r.edges: L[e.vertices[0]].append(e.vertices[1]); L[e.vertices[1]].append(e.vertices[0])
+        c=[q.co.copy() for q in r.vertices]
+        for i,q in enumerate(r.vertices):
+            if L[i]: q.co=c[i]*.6+sum((c[j] for j in L[i]),V((0,0,0)))*(.4/len(L[i]))
+    for q in r.vertices:
+        a,nm,_i,dist=bv.find_nearest(q.co)
+        if (q.co-a).dot(nm)<clear: q.co=a+nm*clear
+    rest_attr(o,[(a*1.0,0,c*1.6) for a,b,c in flat]); s=o.modifiers.new('s','SUBSURF'); s.levels=0; s.render_levels=2; t=o.modifiers.new('t','SOLIDIFY'); t.thickness=thick; r.materials.clear(); r.materials.append(mat); [setattr(p,'use_smooth',True) for p in r.polygons]; h.parts[name]=o; return o
+def beard(h,mat,n=7000,L=.007,name='beard'):
+    b=h.b; v,f=ev_nomask(b); li=b.vertex_groups['lips'].index; hd=b.vertex_groups['head'].index; lv=[v[x.index] for x in b.data.vertices if any(g.group==li and g.weight>.5 for g in x.groups)]; bd={x.index for x in b.data.vertices if x.index<13380}
+    c=sum(lv,V((0,0,0)))/len(lv); w=max(p.x for p in lv); kd=__import__('mathutils').kdtree.KDTree(len(lv)); [kd.insert(p,i) for i,p in enumerate(lv)]; kd.balance()
+    def acc(p):
+        dz=p.z-c.z; ax=abs(p.x)
+        if kd.find(p)[2]<.0035: return 0
+        a=0
+        if dz<.004+max(0,ax-w)*.75 and dz>-.062+ax*.25: a=min(1,(.010+max(0,ax-w)*.75-dz)/.018)*min(1,(dz+.066-ax*.25)/.02)
+        if .002<dz<.021-ax*.25 and ax<w*1.15: a=1
+        if p.y>c.y+.115: a=0
+        return max(0,a*(.75+.5*noise.noise(p*60)))
+    fs=[p for p in f if all(i in bd for i in p) and all(v[i].z>c.z-.07 and v[i].z<c.z+.09 for i in p)]; rng=random.Random(5); rt=roots(v,fs,n,rng,acc); bv=BVHTree.FromPolygons(v,fs); out=[]
+    for p in rt:
+        nm=bv.find_nearest(p)[1]; d=(nm*.6+V((0,-.1,-.8))+V((rng.gauss(0,.25),rng.gauss(0,.25),rng.gauss(0,.2)))).normalized(); l=L*(.5+rng.random()); out.append([p,p+d*l*.5+nm*.0004,p+d*l+V((0,0,-l*.2))])
+    return curves(h.name+'_'+name,out,mat,r0=.00011,r1=.00004,h=h)
+def bead(h,p,r,col,metal=1,name='bead',rough=.2):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=p,segments=16,ring_count=8); o=bpy.context.object; m,_,_,q=principled(name,Metallic=metal,Roughness=rough); q.inputs['Base Color'].default_value=(*col,1); o.data.materials.append(m); M=o.matrix_world.copy(); o.parent=h.rig; o.parent_type='BONE'; o.parent_bone='head'; bpy.context.view_layer.update(); o.matrix_world=M; h.parts[name+str(len(h.parts))]=o; return o
+def surf(h,x,z,y0=-1): 
+    v,f=ev_nomask(h.b); f=[p for p in f if max(p)<13380]; r=BVHTree.FromPolygons(v,f).ray_cast(V((x,y0,z)),V((0,1,0))); return r[0]
+def eyes_c(h):
+    v,_=ev(h.parts['Eyes']); L=[p for p in v if p.x>0]; return sum(L,V((0,0,0)))/len(L)
+def grp(h,g):
+    v,_=ev_nomask(h.b); i=h.b.vertex_groups[g].index; q=[v[x.index] for x in h.b.data.vertices if any(a.group==i and a.weight>.5 for a in x.groups)]; return q
+
+def recolor(h,part,col,rough=.6):
+    o=h.parts[part]
+    for m in o.data.materials:
+        for nd in list(m.node_tree.nodes):
+            if nd.type=='BSDF_PRINCIPLED':
+                for l in list(nd.inputs['Base Color'].links): m.node_tree.links.remove(l)
+                nd.inputs['Base Color'].default_value=(*col,1); nd.inputs['Roughness'].default_value=rough
+
+def scalp_tint(h,col,amt=.85):
+    b=h.b; i=b.vertex_groups['scalp'].index; a=b.data.attributes.new('scalpm','FLOAT','POINT'); w=np.zeros(len(b.data.vertices),dtype=np.float32)
+    for v in b.data.vertices:
+        for g in v.groups:
+            if g.group==i: w[v.index]=g.weight
+    a.data.foreach_set('value',w); m=b.data.materials[0]; n,l=m.node_tree.nodes,m.node_tree.links; p=[x for x in n if x.type=='BSDF_PRINCIPLED'][0]; src=p.inputs['Base Color'].links[0].from_socket
+    t=n.new('ShaderNodeAttribute'); t.attribute_name='scalpm'; k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.inputs[1].default_value=amt; l.new(t.outputs['Fac'],k.inputs[0]); q=n.new('ShaderNodeMix'); q.data_type='RGBA'; l.new(k.outputs[0],q.inputs[0]); l.new(src,q.inputs[6]); q.inputs[7].default_value=(*col,1); l.new(q.outputs[2],p.inputs['Base Color'])
