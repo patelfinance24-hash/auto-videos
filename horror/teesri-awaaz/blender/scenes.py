@@ -145,9 +145,10 @@ def _():
 def _(): return kabircu(8.4,11.4,[],lambda k,t,u:(k.x(mouthSmile=.42,eyeWide=.12,browDown=.12),k.head(6,3+3*u,-8*ss(10.5,10.7,t)),setattr(k,'gaze',(-8*ss(10.45,10.6,t),3-12*ss(10.45,10.6,t)))))[2]
 @shot('4d',11.4,13.8)
 def _():
-    h=house(100,lantern=(-1.52,1.62,.55)); h.E=16; p=phone(); p.rotation_euler=(0,0,rad(12)); area((-1.2,1.0,1.3),(-1.2,1.5,.5),2.2,.4,FIRE); area((-1.0,1.9,.85),(-1.15,1.5,.55),1.6,.3,MOON)
+    h=house(100,lantern=(-1.52,1.62,.55)); h.E=16; p=phone(); p.rotation_euler=(0,0,rad(12)); p.location=(0,0,-5); bpy.context.view_layer.update(); hit=SC.ray_cast(bpy.context.view_layer.depsgraph,(-1.16,1.49,.60),(0,0,-1)); zt=hit[1].z+.0048; tm=texmat('top','old_planks_02',1.9,.40,.05,1.2,(1,.82,.66)); [setattr(q,'material',tm) for q in hit[4].material_slots]; print('table',hit[4].name if hit[4] else None,round(hit[1].z,4))
+    area((-1.2,1.0,1.3),(-1.2,1.5,.5),2.2,.4,FIRE); area((-1.0,1.9,.85),(-1.15,1.5,.55),1.6,.3,MOON)
     def anim(t):
-        z=(t-11.4)%1.2<.75; p.location=(-1.16+(.0016*sin(t*170) if z else 0),1.49+(.001*sin(t*143) if z else 0),.541); h.flick(t); u=(t-11.4)/2.4; cam((-1.10+.02*u,1.05+.04*u,1.02-.05*u),(-1.16,1.485,.545),62,3,shake=.004,t=t)
+        z=(t-11.4)%1.2<.75; p.location=(-1.16+(.0016*sin(t*170) if z else 0),1.49+(.001*sin(t*143) if z else 0),zt); h.flick(t); u=(t-11.4)/2.4; cam((-1.10+.02*u,1.05+.04*u,1.02-.05*u),(-1.16,1.485,.545),62,3,shake=.004,t=t)
     anim.db=2; return anim
 @shot('4e',13.8,21.2)
 def _():

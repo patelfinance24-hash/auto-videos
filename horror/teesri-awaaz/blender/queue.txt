@@ -33,6 +33,7 @@ run.py 3b 8 f/3b
 run.py 4b 12 f/4b
 run.py 4c 8 f/4c
 run.py 4d 12 f/4d
+run.py 4d 12 f/4d
 run.py 4e 12 f/4e
 run.py 4f 12 f/4f
 run.py 4g 12 f/4g
