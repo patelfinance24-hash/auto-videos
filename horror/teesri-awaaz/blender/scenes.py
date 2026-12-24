@@ -73,11 +73,12 @@ def _():
     anim.wide=True; anim.db=2; return anim
 @shot('3b',4.0,7.7)
 def _():
-    h=house(props=False); h.E=30; h.moon.data.energy=420; k=C('kabir'); k.place(.60,3.05,0); area((-.4,.2,.9),(.6,2.2,.2),3,.5,FIRE)
+    h=house(props=False); h.E=30; h.moon.data.energy=230; k=C('kabir'); k.place(.60,3.05,0,-.06); area((-.4,.2,.9),(.6,2.2,.2),3,.5,FIRE)
+    for o in k.obs: o.visible_shadow=False
     for o in SC.objects:
         if o.name.startswith('plank'): o.scale.z=.955; o.location.z=1.075
     def anim(t):
-        u=(t-4)/3.7; h.flick(t); q=.5*sin(t*2); k.p('upperleg01.L',q); s=ss(5.4,6.2,t); k.place(.60-.10*s,3.05-.45*s,0); cam((.50,.95+.14*u,.13),(.60,2.2,.10-.01*u),44,3,shake=.005,t=t)
+        u=(t-4)/3.7; h.flick(t); q=.5*sin(t*2); k.p('upperleg01.L',q); s=ss(5.4,6.2,t); k.place(.60-.10*s,3.05-.45*s,0,-.06); cam((.50,.95+.14*u,.13),(.60,2.2,.10-.01*u),44,3,shake=.005,t=t)
     anim.wide=True; anim.db=2; return anim
 @shot('3c',7.7,11.2)
 def _():

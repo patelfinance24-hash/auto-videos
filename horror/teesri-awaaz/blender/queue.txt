@@ -26,6 +26,7 @@ run.py 3f 12 f/3f
 run.py 3g 12 f/3g
 run.py 3h 8 f/3h
 run.py 3i 12 f/3i
+run.py 3b 8 f/3b
 run.py 4a 12 f/4a
 run.py 4b 12 f/4b
 run.py 4c 8 f/4c
