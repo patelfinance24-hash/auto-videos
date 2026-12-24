@@ -65,6 +65,15 @@ def _():
 # ---------------- PART 3: who is at the door
 def atdoor(t0,t1,lines,mood,cx=.12,d=1.2,zoom=.12,lens=62,side=-1,tz=-.05):
     return nainacu(lines,t0,t1,side,0,cx,mood,lens=lens,d=d,zoom=zoom,x=.55,y=1.93)
+def nofloorshadow(h,k):
+    """k keeps his own shading but casts no moon shadow on the ground outside: the ground gets its own copy of the moon that ignores him"""
+    g=bpy.data.objects['ground']; m=h.moon; c=bpy.data.collections
+    a=c.new('moon_not_ground'); a.objects.link(g); a.collection_objects[0].light_linking.link_state='EXCLUDE'
+    b=c.new('moon_ground'); b.objects.link(g)
+    n=c.new('moon_ignore'); [n.objects.link(o) for o in k.obs]
+    for x in n.collection_objects: x.light_linking.link_state='EXCLUDE'
+    d=m.copy(); d.data=m.data; SC.collection.objects.link(d)
+    m.light_linking.receiver_collection=a; d.light_linking.receiver_collection=b; d.light_linking.blocker_collection=n
 @shot('3a',0,4.0)
 def _():
     h=house(); n,a=C('naina','amma'); h.E=55; area((-.6,-2.6,2.3),(0,1,1.1),20,1.2,(1,.72,.46)); area((.1,.3,1.9),(.55,1.9,1.4),7,.4,FIRE); n.say('3A1',1.5); n.place(.58,1.93,4); a.place(-.62,.95,-62)
@@ -74,7 +83,7 @@ def _():
 @shot('3b',4.0,7.7)
 def _():
     h=house(props=False); h.E=30; h.moon.data.energy=230; k=C('kabir'); k.place(.60,3.05,0,-.06); area((-.4,.2,.9),(.6,2.2,.2),3,.5,FIRE)
-    for o in k.obs: o.visible_shadow=False
+    nofloorshadow(h,k)
     for o in SC.objects:
         if o.name.startswith('plank'): o.scale.z=.955; o.location.z=1.075
     def anim(t):
@@ -98,7 +107,9 @@ def _():
     return atdoor(18.4,22.7,[('3A3',18.45)],m,cx=-.18,d=1.3,zoom=.1)[2]
 @shot('3g',22.7,26.2)
 def _():
-    h=house(); n,k=C('naina','kabir'); wet(k); h.moon.data.energy=620; h.E=30; n.place(-.02,1.25,160); k.place(.72,2.80,-4); area((-.6,-.8,2.2),(.3,1.2,1.2),9,.8,FIRE)
+    h=house(); n,k=C('naina','kabir'); wet(k); h.moon.data.energy=620; h.E=30; n.place(-.02,1.25,160); k.place(.62,3.62,-4,-.06);
+    nofloorshadow(h,k)
+    area((-.6,-.8,2.2),(.3,1.2,1.2),9,.8,FIRE)
     def anim(t):
         h.bolt.location.x=look(22.7,23.0,t,-.80,-.62); h.set(100*ss(23.0,25.2,t)); h.flick(t,1-.5*ss(23.6,25,t)); w=1-ss(23.4,24.2,t); n.p('upperarm01.R',-60*w,0,-14*w).p('lowerarm01.R',-20*w); n.head(-3,0,-4); n.x(eyeWide=.3); k.head(10-8*ss(25,26,t),0,0); k.gaze=(0,4); k.x(mouthSmile=.5); u=(t-22.7)/3.5; cam((.42-.02*u,-.95+.35*u,1.52),(.46,2.2,1.32),42,4,shake=.01,t=t)
     anim.wide=True; anim.db=2; return anim
