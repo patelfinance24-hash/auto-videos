@@ -1,30 +1,32 @@
-"""Read every voice/*/script.json with Microsoft Edge voices, one mp3 per sentence."""
+"""Read every voice/*/script.json with Microsoft Edge voices: one reading per voice, with word timings."""
 import asyncio, json, pathlib, edge_tts
-FAILS = []
 async def one(text, voice, out):
-    for n in range(8):
+    for n in range(7):
         try:
-            await edge_tts.Communicate(text, voice, rate="-7%", pitch="-3Hz").save(str(out))
-            if out.stat().st_size > 1000:
+            c = edge_tts.Communicate(text, voice, rate="-6%", pitch="-2Hz", boundary="WordBoundary")
+            audio, words = b"", []
+            async for m in c.stream():
+                if m["type"] == "audio":
+                    audio += m["data"]
+                elif m["type"] == "WordBoundary":
+                    words.append([round(m["offset"] / 1e7, 3), round(m["duration"] / 1e7, 3), m["text"]])
+            if len(audio) > 100000 and words:
+                out.with_suffix(".mp3").write_bytes(audio)
+                out.with_suffix(".json").write_text(json.dumps(words, ensure_ascii=False), "utf-8")
+                print("OK", out, len(audio), len(words), flush=True)
                 return
+            print("short", out, len(audio), len(words), flush=True)
         except Exception as e:
-            print("retry", out, e)
-        await asyncio.sleep(min(45, 4 * 2 ** n))
-    out.unlink(missing_ok=True)
+            print("retry", out, str(e)[:300], flush=True)
+        await asyncio.sleep(10 * (n + 1))
     print("FAILED", out, flush=True)
-    FAILS.append(str(out))
 async def main():
     for f in pathlib.Path("voice").glob("*/script.json"):
         for lang, d in json.loads(f.read_text("utf-8")).items():
             for v in d["voices"]:
-                o = f.parent / "audio" / lang / v
-                o.mkdir(parents=True, exist_ok=True)
-                for p, ss in enumerate(d["paragraphs"]):
-                    for s, t in enumerate(ss):
-                        q = o / f"{p:02d}_{s:02d}.mp3"
-                        if not q.exists():
-                            await one(t, v, q)
-                            await asyncio.sleep(0.8)
-                print(lang, v, "done", flush=True)
+                out = f.parent / "audio" / f"{lang}_{v}"
+                out.parent.mkdir(exist_ok=True)
+                if not out.with_suffix(".mp3").exists():
+                    await one("\n\n".join(" ".join(p) for p in d["paragraphs"]), v, out)
+                    await asyncio.sleep(5)
 asyncio.run(main())
-print(len(FAILS), "failed")
