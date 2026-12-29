@@ -1,74 +1,73 @@
 {
- "english": {
+ "gujarati": {
   "voices": [
-   "en-IN-PrabhatNeural",
-   "en-US-AndrewNeural"
+   "gu-IN-NiranjanNeural",
+   "gu-IN-DhwaniNeural"
   ],
   "paragraphs": [
    [
-    "Fifteen minutes.",
-    "An empty room.",
-    "No phone, no book, nobody to talk to."
+    "પંદર મિનિટ.",
+    "એક ખાલી ઓરડો.",
+    "ફોન નહીં, ચોપડી નહીં, વાત કરવાવાળું કોઈ નહીં."
    ],
    [
-    "There is only one button.",
-    "Press it, and you get an electric shock."
+    "સામે ખાલી એક બટન છે.",
+    "દબાવો, એટલે કરંટનો ઝટકો લાગે."
    ],
    [
-    "The people in this experiment had already felt that shock.",
-    "They had said they would pay money to never feel it again."
+    "આ પ્રયોગમાં જે લોકો હતા, એમણે એ ઝટકો પહેલાં અનુભવી લીધો હતો.",
+    "એમણે કહેલું, પૈસા લઈ લો, પણ આ ફરી ના આપતા."
    ],
    [
-    "Then the door closed."
+    "પછી બારણું બંધ થયું."
    ],
    [
-    "Twelve of the eighteen men pressed the button.",
-    "So did six of the twenty-four women.",
-    "Nobody forced them.",
-    "Sitting with nothing to do was harder than the pain."
+    "અઢારમાંથી બાર પુરુષોએ એ બટન જાતે દબાવ્યું.",
+    "ચોવીસમાંથી છ સ્ત્રીઓએ પણ.",
+    "કોઈએ દબાણ નહોતું કર્યું.",
+    "બસ, નવરા બેસી રહેવું એ દુખાવા કરતાં પણ અઘરું હતું."
    ],
    [
-    "Now open your chart."
+    "હવે તમારો ચાર્ટ ખોલો."
    ],
    [
-    "The market is sideways.",
-    "One candle, nothing.",
-    "Another candle, nothing.",
-    "Your setup is not there, and you know it.",
-    "But your finger is already moving."
+    "માર્કેટ સાઇડવેઝ છે.",
+    "એક કેન્ડલ, કંઈ નહીં.",
+    "બીજી કેન્ડલ, કંઈ નહીં.",
+    "તમારો સેટઅપ બન્યો નથી, અને એ તમને ખબર છે.",
+    "તોય આંગળી તો ઊપડી ગઈ."
    ],
    [
-    "You call it an opportunity.",
-    "Look again.",
-    "What changed on the chart?",
-    "Nothing.",
-    "Something changed in you."
+    "તમે કહો છો, મોકો છે.",
+    "જરા ઊભા રહીને જુઓ.",
+    "ચાર્ટ પર શું બદલાયું?",
+    "કંઈ નહીં.",
+    "બદલાયું તમારી અંદર છે."
    ],
    [
-    "The second you enter, the emptiness is gone.",
-    "Now there is hope.",
-    "There is fear.",
-    "There is a number moving.",
-    "Even the pain is something to feel."
+    "જેવી એન્ટ્રી લીધી, પેલો ખાલીપો ગાયબ.",
+    "હવે આશા છે, બીક છે.",
+    "એક આંકડો છે જે હલ્યા કરે છે.",
+    "દુખે છે, પણ કંઈક અનુભવાય તો છે."
    ],
    [
-    "Maybe you were never paying for a trade.",
-    "You were paying to escape the silence."
+    "કદાચ તમે પૈસા ટ્રેડ માટે આપ્યા જ નહોતા.",
+    "તમે પૈસા એ શાંતિથી ભાગવા માટે આપ્યા હતા."
    ],
    [
-    "And the relief comes now.",
-    "The bill comes later.",
-    "That is why it is so easy to do again tomorrow."
+    "અને રાહત તરત મળે છે.",
+    "બિલ પછી આવે છે.",
+    "એટલે જ કાલે પાછું એનું એ જ થાય છે."
    ],
    [
-    "So next time your hand moves, don't ask, will it go up?",
-    "Ask this.",
-    "If this trade gave me no excitement at all, would I still take it?"
+    "તો હવે હાથ ઊપડે, ત્યારે એમ ના પૂછતા કે ઉપર જશે?",
+    "એમ પૂછજો.",
+    "આ ટ્રેડમાં જરાય મજા ના આવવાની હોય, તોય હું આ લઉં?"
    ],
    [
-    "If the answer is no, take your hand away.",
-    "That isn't your setup.",
-    "That's the shock button."
+    "જવાબ ના હોય, તો હાથ પાછો લઈ લો.",
+    "એ તમારો સેટઅપ નથી.",
+    "એ પેલું ઝટકાવાળું બટન છે."
    ]
   ]
  },
@@ -144,75 +143,76 @@
    ]
   ]
  },
- "gujarati": {
+ "english": {
   "voices": [
-   "gu-IN-NiranjanNeural",
-   "gu-IN-DhwaniNeural"
+   "en-IN-PrabhatNeural",
+   "en-US-AndrewNeural"
   ],
   "paragraphs": [
    [
-    "પંદર મિનિટ.",
-    "એક ખાલી ઓરડો.",
-    "ફોન નહીં, ચોપડી નહીં, વાત કરવાવાળું કોઈ નહીં."
+    "Fifteen minutes.",
+    "An empty room.",
+    "No phone, no book, nobody to talk to."
    ],
    [
-    "સામે ખાલી એક બટન છે.",
-    "દબાવો, એટલે કરંટનો ઝટકો લાગે."
+    "There is only one button.",
+    "Press it, and you get an electric shock."
    ],
    [
-    "આ પ્રયોગમાં જે લોકો હતા, એમણે એ ઝટકો પહેલાં અનુભવી લીધો હતો.",
-    "એમણે કહેલું, પૈસા લઈ લો, પણ આ ફરી ના આપતા."
+    "The people in this experiment had already felt that shock.",
+    "They had said they would pay money to never feel it again."
    ],
    [
-    "પછી બારણું બંધ થયું."
+    "Then the door closed."
    ],
    [
-    "અઢારમાંથી બાર પુરુષોએ એ બટન જાતે દબાવ્યું.",
-    "ચોવીસમાંથી છ સ્ત્રીઓએ પણ.",
-    "કોઈએ દબાણ નહોતું કર્યું.",
-    "બસ, નવરા બેસી રહેવું એ દુખાવા કરતાં પણ અઘરું હતું."
+    "Twelve of the eighteen men pressed the button.",
+    "So did six of the twenty-four women.",
+    "Nobody forced them.",
+    "Sitting with nothing to do was harder than the pain."
    ],
    [
-    "હવે તમારો ચાર્ટ ખોલો."
+    "Now open your chart."
    ],
    [
-    "માર્કેટ સાઇડવેઝ છે.",
-    "એક કેન્ડલ, કંઈ નહીં.",
-    "બીજી કેન્ડલ, કંઈ નહીં.",
-    "તમારો સેટઅપ બન્યો નથી, અને એ તમને ખબર છે.",
-    "તોય આંગળી તો ઊપડી ગઈ."
+    "The market is sideways.",
+    "One candle, nothing.",
+    "Another candle, nothing.",
+    "Your setup is not there, and you know it.",
+    "But your finger is already moving."
    ],
    [
-    "તમે કહો છો, મોકો છે.",
-    "જરા ઊભા રહીને જુઓ.",
-    "ચાર્ટ પર શું બદલાયું?",
-    "કંઈ નહીં.",
-    "બદલાયું તમારી અંદર છે."
+    "You call it an opportunity.",
+    "Look again.",
+    "What changed on the chart?",
+    "Nothing.",
+    "Something changed in you."
    ],
    [
-    "જેવી એન્ટ્રી લીધી, પેલો ખાલીપો ગાયબ.",
-    "હવે આશા છે, બીક છે.",
-    "એક આંકડો છે જે હલ્યા કરે છે.",
-    "દુખે છે, પણ કંઈક અનુભવાય તો છે."
+    "The second you enter, the emptiness is gone.",
+    "Now there is hope.",
+    "There is fear.",
+    "There is a number moving.",
+    "Even the pain is something to feel."
    ],
    [
-    "કદાચ તમે પૈસા ટ્રેડ માટે આપ્યા જ નહોતા.",
-    "તમે પૈસા એ શાંતિથી ભાગવા માટે આપ્યા હતા."
+    "Maybe you were never paying for a trade.",
+    "You were paying to escape the silence."
    ],
    [
-    "અને રાહત તરત મળે છે.",
-    "બિલ પછી આવે છે.",
-    "એટલે જ કાલે પાછું એનું એ જ થાય છે."
+    "And the relief comes now.",
+    "The bill comes later.",
+    "That is why it is so easy to do again tomorrow."
    ],
    [
-    "તો હવે હાથ ઊપડે, ત્યારે એમ ના પૂછતા કે ઉપર જશે?",
-    "એમ પૂછજો.",
-    "આ ટ્રેડમાં જરાય મજા ના આવવાની હોય, તોય હું આ લઉં?"
+    "So next time your hand moves, don't ask, will it go up?",
+    "Ask this.",
+    "If this trade gave me no excitement at all, would I still take it?"
    ],
    [
-    "જવાબ ના હોય, તો હાથ પાછો લઈ લો.",
-    "એ તમારો સેટઅપ નથી.",
-    "એ પેલું ઝટકાવાળું બટન છે."
+    "If the answer is no, take your hand away.",
+    "That isn't your setup.",
+    "That's the shock button."
    ]
   ]
  }
